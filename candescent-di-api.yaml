@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Candescent DI API
-  version: 1.10.0
+  version: 1.11.1
   description: >
     Welcome to the **Candescent Digital Insight API** documentation. This
     comprehensive API platform
@@ -43,7 +43,9 @@ info:
     (legacy v1 and current v2) |
 
     | **[Customer Management](/api/generated/registration-and-access/)** |
-    Registration and access, profile and status, and contact info |
+    [Registration and access](/api/generated/registration-and-access/), [profile
+    and status](/api/generated/profile-and-status/), and [contact
+    info](/api/generated/contact-info/) |
 
     | **[Core Banking](/api/generated/accounts/)** | Accounts, transactions,
     banking activities, and banking images |
@@ -51,8 +53,12 @@ info:
     | **[Business Banking](/api/generated/registration/)** | Business
     registration, profile, entitlements, and payments |
 
-    | **[Money Movement](/api/generated/recipients/)** | Recipients and
-    transfers |
+    | **[Money Movement](/api/generated/recipients/)** | Recipients, transfers,
+    and payment gateway service |
+
+    | **[Payment Gateway Service](/api/generated/payment-gateway-service/)** |
+    Partner payment initiation, retrieval, cancel, and status callbacks
+    (`dbk-mm-payment-gatewayservice`) |
 
     | **[Alerts And Notifications](/api/generated/system-alerts/)** | System and
     institution alerts, templates, institution and user preferences,
@@ -821,7 +827,7 @@ tags:
 
       1. **Retrieve Contact Methods**: `GET
 
-      /v1/customers/{customerId}/contactMethods`
+      /v1/customers/{customerId}/contact-methods`
          - Returns available destinations (SMS, voice, email) with masked contact info
          - See endpoint documentation for response example
       2. **Customer Selects Destination**: Choose where to receive the one-time
@@ -843,9 +849,11 @@ tags:
 
       |-------|-------------|
 
-      | `institution-users:read` | List contact methods for the customer |
+      | `institution-users:read` | List contact methods used to deliver a
+      password-reset OTP |
 
-      | `institution-users:write` | Trigger OTP delivery for password reset |
+      | `institution-users:write` | Send a password-reset OTP or unlock a locked
+      user |
 
 
       ## Error codes
@@ -1024,13 +1032,14 @@ tags:
 
       |-------|-------------|
 
-      | `institution-users:read` | Read institution users |
+      | `institution-users:read` | Retrieve user profile, login identifiers, and
+      access status |
 
-      | `institution-users-billpay:read` | Read institution users and their bill
+      | `institution-users-billpay:read` | Retrieve user profile including bill
       pay credentials |
 
-      | `institution-users:read_pii` | Read institution users and their
-      personally identifiable information (PII). |
+      | `institution-users:read_pii` | Retrieve user profile including
+      personally identifiable information (PII) |
 
 
       **User status and customer profile**
@@ -1040,7 +1049,7 @@ tags:
 
       |-------|-------------|
 
-      | `institution-users:read` | Read institution users |
+      | `institution-users:read` | Retrieve user status and customer profile |
 
 
       ## Error codes
@@ -1212,11 +1221,11 @@ tags:
 
       |-------|-------------|
 
-      | `institution-users:read` | Get contact methods for a customer (e.g.
-      before password reset) |
+      | `institution-users:read` | List phone, email, address, and notification
+      destinations |
 
-      | `institution-users:write` | Trigger one-time password / reset where
-      applicable |
+      | `institution-users:write` | Create or update contact data and
+      notification destinations |
 
 
       ## Required headers
@@ -1377,9 +1386,10 @@ tags:
 
       |-------|-------------|
 
-      | `accounts:read` | Read accounts |
+      | `accounts:read` | List entitled accounts and retrieve account details
+      and balances |
 
-      | `accounts:read_unmasked` | Read unmasked account numbers |
+      | `accounts:read_unmasked` | Retrieve unmasked account numbers |
 
 
       #### Required headers
@@ -1708,9 +1718,10 @@ tags:
 
       |-------|-------------|
 
-      | `accounts:read` | Read accounts |
+      | `accounts:read` | List accounts with embedded transaction history |
 
-      | `transactions:read` | Read transactions |
+      | `transactions:read` | Retrieve nested transaction history with accounts
+      |
 
 
       #### Required headers
@@ -1826,7 +1837,8 @@ tags:
 
       |-------|-------------|
 
-      | `transactions:read` | Read transactions |
+      | `transactions:read` | List posted, pending, and optional future-dated
+      transactions for an account |
 
 
       ## Required headers
@@ -1965,7 +1977,8 @@ tags:
 
       |-------|-------------|
 
-      | `banking-activities:read` | Read banking activities |
+      | `banking-activities:read` | Search authentication, payment, and audit
+      activity records |
 
 
       ## Required headers
@@ -2115,7 +2128,8 @@ tags:
 
       |-------|-------------|
 
-      | `images:read` | Read images |
+      | `images:read` | List and retrieve check, deposit, statement, and
+      document images |
 
 
       ## Required headers
@@ -2311,12 +2325,13 @@ tags:
 
       |-------|-------------|
 
-      | `business-registrations:read` | Read registration configuration and
-      registrations |
+      | `business-registrations:read` | Retrieve registration configuration and
+      existing submissions |
 
-      | `business-registrations:write` | Create business registrations |
+      | `business-registrations:write` | Submit new business registrations |
 
-      | `institution-users:read` | Read user details |
+      | `institution-users:read` | Retrieve associated user details for a
+      registration |
 
 
       ## Required headers
@@ -2409,9 +2424,10 @@ tags:
 
       |-------|-------------|
 
-      | `business-profile:read` | Read business details |
+      | `business-profile:read` | Retrieve business identity, contact, and
+      optional TIN data |
 
-      | `institution-users:read` | Read user details |
+      | `institution-users:read` | Retrieve users associated with the business |
 
 
       ## Required headers
@@ -2492,9 +2508,11 @@ tags:
 
       |-------|-------------|
 
-      | `business-profile:read` | Read business details |
+      | `business-profile:read` | Retrieve business-level entitlements, limits,
+      and account permissions |
 
-      | `institution-users:read` | Read user details |
+      | `institution-users:read` | Retrieve user-level entitlements and account
+      permissions |
 
 
       ## Required headers
@@ -2576,13 +2594,15 @@ tags:
 
       |-------|-------------|
 
-      | `ach-payments:read` | Read ACH Payment details |
+      | `ach-payments:read` | List and retrieve ACH payments and collections |
 
-      | `ach-payments:write` | Create and update ACH Payment details |
+      | `ach-payments:write` | Create ACH payments and collections |
 
-      | `wire-payments:read` | Read wire payment details |
+      | `wire-payments:read` | List and retrieve domestic and international wire
+      payments |
 
-      | `wire-payments:write` | Create and update wire payment details |
+      | `wire-payments:write` | Create domestic and international wire payments
+      |
 
 
       ## Required headers
@@ -2767,11 +2787,11 @@ tags:
 
       |-------|-------------|
 
-      | `recipients:read` | Read recipient information |
+      | `recipients:read` | List and retrieve saved transfer recipients |
 
-      | `recipients:write` | Create, update, and delete recipients |
+      | `recipients:write` | Create, update, and validate recipients |
 
-      | `recipients:delete` | Delete recipients |
+      | `recipients:delete` | Delete saved transfer recipients |
 
 
       ## Required headers
@@ -2962,11 +2982,12 @@ tags:
 
       |-------|-------------|
 
-      | `recipients:read` | Read recipient information |
+      | `recipients:read` | Retrieve saved payees for recipient transfers |
 
-      | `recipients:write` | Create, update, and delete recipients |
+      | `recipients:write` | Create or update a recipient when initiating a
+      recipient transfer |
 
-      | `transfers:write` | Create transfers |
+      | `transfers:write` | Create one-time and scheduled transfers |
 
 
       ## Required headers
@@ -3162,6 +3183,127 @@ tags:
 
 
       ## Endpoints
+  - name: Payment Gateway Service
+    x-displayName: Payment Gateway Service
+    description: >
+      **Payment Gateway Service** (`dbk-mm-payment-gatewayservice`) exposes ISO
+      20022-modelled
+
+      **payment initiation**, **retrieval**, **cancellation**, and inbound
+      **payment status** callbacks into PaymentHub for FI and
+
+      fintech partners. Rails are selected by
+      `transactions[].paymentMethod.proprietary` (ACH,
+
+      INSTANT-PAY, DOM-WIRE, INT-WIRE, TRANSFER, BILL-PAY).
+
+
+      ## End-user benefits
+
+
+      - Initiate outbound or inbound partner payments through a single gateway
+      surface.
+
+      - Retrieve payment detail for fulfillment and reconciliation.
+
+      - Request payment cancellation while a payment remains cancellable.
+
+      - Receive asynchronous status updates from processors and fintech
+      partners.
+
+
+      ## Integration capabilities
+
+
+      - Submit payment initiation requests with idempotency and partner
+      application context.
+
+      - Retrieve one payment or batch-read up to 25 payments by `paymentId`.
+
+      - Submit cancel requests with idempotency; confirm outcome via retrieve
+      payment.
+
+      - Post CloudEvents-style payment status transitions tied to a canonical
+      `paymentId`.
+
+
+      ## Scopes
+
+
+      | Scope | Description |
+
+      |-------|-------------|
+
+      | `payment-write` | Initiate payments, cancel payments, and post payment
+      status updates |
+
+      | `payment-read` | Retrieve payment detail (single GET and batch-get) |
+
+
+      ## Required headers
+
+
+      Institution context is derived from the OAuth access token; do not send a
+      separate
+
+      `institutionId` header.
+
+
+      | Header | Description |
+
+      |--------|-------------|
+
+      | `Authorization` | `Bearer {token}` (OAuth V2) |
+
+      | `correlationId` | UUID used to trace and correlate requests across
+      services for debugging and logging. |
+
+      | `X-Client-App-Id` | Partner application id (payment initiation and
+      cancel) |
+
+      | `X-Idempotency-Key` | Idempotency key (payment initiation and cancel) |
+
+
+      Retrieve and batch-get use `correlationId` only (plus `Authorization`).
+      Status updates use a CloudEvents 1.0 body (`attributes` + `data`); path
+      `paymentId` must match
+
+      `data.paymentId`.
+
+
+      ## Error codes (representative)
+
+
+      | Code | Message | HTTP Status Code |
+
+      |------|---------|------------------|
+
+      | `BAD_REQUEST` | Malformed JSON or missing required fields | 400 |
+
+      | `INVALID_TOKEN` | Bearer token missing, expired, or malformed | 401 |
+
+      | `INSUFFICIENT_SCOPE` | Token lacks the required OAuth scope | 403 |
+
+      | `INSTITUTION_MISMATCH` | Partner app does not resolve to the institution
+      in the access token | 403 |
+
+      | `IDEMPOTENCY_KEY_CONFLICT` | Idempotency key reused with a different
+      body | 409 |
+
+      | `PAYMENT_NOT_FOUND` | Payment not found for the caller institution | 404
+      |
+
+      | `VALIDATION_ERROR` | Schema or business-rule validation failure | 422 |
+
+      | `BATCH_NOT_SUPPORTED` | Only one transaction per request in this release
+      | 422 |
+
+      | `INTERNAL_ERROR` | Unexpected server error | 500 |
+
+      | `SERVICE_UNAVAILABLE` | Service temporarily unavailable | 503 |
+
+
+      ## Endpoints
   - name: System Alerts
     x-displayName: System Alerts
     description: >
@@ -3234,9 +3376,10 @@ tags:
 
       |-------|-------------|
 
-      | `alertMgmt:read` | Read alert types and associated templates |
+      | `alertMgmt:read` | List and retrieve platform alert type definitions and
+      supported channels |
 
-      | `alertMgmt:write` | Write alert types and associated templates |
+      | `alertMgmt:write` | Create and update platform alert type definitions |
 
 
       ## Required headers
@@ -3366,9 +3509,11 @@ tags:
 
       |-------|-------------|
 
-      | `alertMgmt:read` | Read alert types and associated templates |
+      | `alertMgmt:read` | List institution-enabled alert types, channels, and
+      status |
 
-      | `alertMgmt:write` | Write alert types and associated templates |
+      | `alertMgmt:write` | Enable, disable, or tailor alert types for the
+      institution |
 
 
       ## Required headers
@@ -3529,9 +3674,9 @@ tags:
 
       |-------|-------------|
 
-      | `alertMgmt:read` | Read alert types and associated templates |
+      | `alertMgmt:read` | List and retrieve channel-specific alert templates |
 
-      | `alertMgmt:write` | Write alert types and associated templates |
+      | `alertMgmt:write` | Create, update, and delete alert templates |
 
 
       ## Required headers
@@ -3644,9 +3789,11 @@ tags:
 
       |-------|-------------|
 
-      | `alertPref:read` | Read alert preferences |
+      | `alertPref:read` | Retrieve institution-level default alert opt-in and
+      channel settings |
 
-      | `alertPref:write` | Write alert preferences |
+      | `alertPref:write` | Create and update institution-level default alert
+      preferences |
 
 
       ## Required headers
@@ -3759,9 +3906,10 @@ tags:
 
       |-------|-------------|
 
-      | `alertPref:read` | Read alert preferences |
+      | `alertPref:read` | Retrieve user-level alert opt-in, channel, and
+      account settings |
 
-      | `alertPref:write` | Write alert preferences |
+      | `alertPref:write` | Create and update user-level alert preferences |
 
 
       ## Required headers
@@ -3943,7 +4091,8 @@ tags:
 
       |-------|-------------|
 
-      | `alertHist:read` | Read alert history |
+      | `alertHist:read` | Retrieve published alert history with account, date,
+      and status filters |
 
 
       **Realtime publish**
@@ -3953,7 +4102,8 @@ tags:
 
       |-------|-------------|
 
-      | `alerts:publish` | Publish alert events |
+      | `alerts:publish` | Publish account, transaction, and notification events
+      |
 
 
       ## Required headers
@@ -4052,9 +4202,11 @@ tags:
 
       |-------|-------------|
 
-      | `disclosures:read` | Retrieve disclosure information |
+      | `disclosures:read` | List and retrieve institution disclosure
+      definitions |
 
-      | `disclosures:write` | Create, update, or delete disclosures |
+      | `disclosures:write` | Create or update institution disclosure
+      definitions |
 
 
       ## Required headers
@@ -4212,14 +4364,17 @@ tags:
 
       |-------|-------------|
 
-      | `accounts:read` | Get and find accounts |
+      | `accounts:read` | Retrieve entitled accounts for disclosure and
+      enrollment context |
 
-      | `disclosures:read` | Retrieve disclosure information |
+      | `disclosures:read` | Retrieve user disclosure acceptance and enrollment
+      status |
 
-      | `disclosures:write` | Create, update, or delete disclosures |
+      | `disclosures:write` | Capture disclosure acceptance and update
+      enrollment status |
 
-      | `institution-users:read` | Required with `disclosures:read` for user
-      context |
+      | `institution-users:read` | Resolve the customer for disclosure
+      operations |
 
 
       ## Required headers
@@ -4376,13 +4531,16 @@ tags:
 
       |-------|-------------|
 
-      | `accounts:read` | Get and find accounts |
+      | `accounts:read` | Retrieve entitled accounts for statement delivery
+      preferences |
 
-      | `disclosures:read` | Get institution disclosure context |
+      | `disclosures:read` | Retrieve electronic statement disclosure and
+      consent status |
 
-      | `disclosures:write` | Update opt-in/out preferences |
+      | `disclosures:write` | Update electronic or paper statement opt-in
+      preferences |
 
-      | `institution-users:read` | Verify customer is active |
+      | `institution-users:read` | Verify the customer is active |
 
 
       ## Required headers
@@ -4521,9 +4679,10 @@ tags:
 
       |-------|-------------|
 
-      | `groups:read` | Read experience groups |
+      | `groups:read` | List and retrieve experience groups |
 
-      | `groups:write` | Create, update, and delete experience groups |
+      | `groups:write` | Create, update, and delete experience groups, and
+      upload participant lists |
 
 
       ## Required headers
@@ -4570,7 +4729,7 @@ tags:
       | 2001 | There are import jobs in process, need to wait for them to
       finish. | 400 |
 
-      | 2001 | Additional details may be available in server logs | 500 |
+      | 2001 | additional details may be available in server logs | 500 |
 
       | 2003 | Invalid Authorization | 401 |
 
@@ -4626,7 +4785,8 @@ tags:
 
       |-------|-------------|
 
-      | `groups:read` | Read import jobs and job errors |
+      | `groups:read` | List import jobs, retrieve job details, and retrieve job
+      errors |
 
 
       ## Required headers
@@ -4660,48 +4820,49 @@ tags:
   - name: Promotions Suite
     x-displayName: Promotions Suite
     description: >
-      **Promotions Suite** API enables financial institutions to
-      programmatically create and manage
+      The **Promotions Suite** APIs create and update campaign audiences using
+      retail banking member
 
-      audience user lists for targeted marketing campaigns. It supports
-      asynchronous submission of
+      IDs. These APIs support audience list uploads and provide status
+      information while the list is
 
-      user list upload jobs and provides status tracking for job progress and
-      completion, allowing
-
-      institutions to integrate audience creation directly into automated
-      campaign and data
-
-      workflows.
+      being processed and prepared for use in Promotions Suite.
 
 
       **Note:** These endpoints require a **V1 OAuth token**. See Authentication
       API documentation
 
-      for V1 token endpoint details.
+      for V1 token endpoint details. Requests are scoped by the `fiId` path
+      parameter.
 
 
       ## End-user benefits
 
 
-      - Accelerates campaign readiness by enabling audience creation for
-      targeted marketing
+      - Upload audience lists through the API instead of using the Promotions
+      Suite UI.
 
-      campaigns
+      - Monitor processing progress using a `jobId`.
 
-      - Improves reliability and control with clear status tracking and
-      completion visibility
-
-      - Streamlines operations by reducing manual effort and campaign setup
-      errors
-
+      - Use a new audience list for campaign targeting as soon as the job
+      reaches `Uploading`.
+        Members become eligible for the campaign as they are processed.
 
       ## Integration capabilities
 
 
-      - **User List Upload**: Enqueue user lists for upload to Promotion Suite
+      - Create audience lists and track their processing status through the API.
 
-      - **Status Tracking**: Monitor the status of user list uploads
+      - Monitor upload progress and processing results using a generated jobId.
+
+      - Review job details, including member counts, validation results, and
+      processing timestamps.
+
+      - Access job status information for up to 30 days after processing
+      completes.
+
+      - Handle rate limits when the maximum number of upload jobs are already in
+      progress.
 
 
       ## Required headers
@@ -4724,61 +4885,107 @@ tags:
 
       |------------------|---------|
 
-      | 400 | Request does not meet specification; body includes
-      **`userMessage`** |
+      | 400 | User list can't be empty |
 
-      | 401 | Authorization error |
+      | 400 | User list name can't be empty |
 
-      | 429 | Too many concurrent user list jobs — retry later |
+      | 400 | User list name must not be empty |
 
-      | 500 | Unexpected server error |
+      | 400 | User list name should not be more than 50 characters |
+
+      | 400 | User list name should not contain special characters |
+
+      | 400 | User list description should not be more than 200 characters |
+
+      | 400 | User list description should not contain special characters |
+
+      | 400 | Malformed request: the uuid {jobId} doesn't have the right format.
+      Please check the uuid and retry. |
+
+      | 400 | No job status found for the given job ID |
+
+      | 401 | There was an authorization error. Check that the correct
+      credentials have been supplied. |
+
+      | 404 | No job found for the given `jobId` and `fiId` (empty response
+      body) |
+
+      | 429 | Too many user lists are awaiting processing. Please try again
+      later. |
+
+      | 500 | An unexpected error occurred while handling the request. |
 
 
       ## Endpoints
   - name: Audience
     x-displayName: Audience
     description: >
-      **Audience** APIs enable financial institutions to manage audience user
-      lists used for
+      The **Audience** APIs support campaign audience management using CSV files
+      uploaded through
 
-      customer campaigns and targeting. It supports creating and retrieving user
-      list metadata for
+      SFTP. After a file is uploaded, these APIs are used to register audience
+      list information,
 
-      files uploaded via SFTP, tracking processing status, user counts, and
-      error reports, allowing
+      monitor processing status, and check whether an error report is available
+      for files that were
 
-      institutions to monitor and manage campaign audience data securely and
-      efficiently.
+      not processed successfully.
+
+
+      The CSV file must be uploaded to SFTP before calling these APIs. The
+      `userlistFileName` must
+
+      match the uploaded file name and follow the format
+      `FI<fiId>_<fileLabel>_<yyyyMMddHHmmss>.csv`,
+
+      where `fiId` is a 5-digit institution ID.
 
 
       ## End-user benefits
 
 
-      - Tie each **SFTP-delivered** user-list file to **metadata**
-      (`userlistName`,
+      - Create and manage audience lists using files delivered through SFTP.
 
-      `userlistOperation`, description) so processing aligns with the intended
-      list and operation.
+      - Associate uploaded files with a specific audience list and audience
+      update operation.
 
-      - See **processing state** at a glance via **`viewName=fileStatus`**
-      (counts, job message)
-
-      without re-reading the source file.
-
-      - Investigate problems using **`viewName=fileErrorReport`** when the
-      service exposes an error-
-
-      report view for a file.
+      - Monitor processing status, user counts, and processing results without
+      accessing the source
+        file.
+      - Access error report information for files that contain invalid records
+      or processing issues.
 
 
       ## Integration capabilities
 
 
-      - Create and retrieve user list metadata for files uploaded via SFTP
+      - Register an uploaded audience file by providing a file name, audience
+      list name, operation
+        type, and optional description.
+      - Retrieve processing details, including job status, user counts,
+      processing messages, and
+        error report availability.
+      - Access error report information for failed or partially successful file
+      uploads.
 
-      - Track processing status and user counts for uploaded files
+      - Track file processing status through API responses after metadata is
+      submitted.
 
-      - Retrieve error reports for failed file uploads
+      - Processing occurs asynchronously. Successful metadata registration
+      returns HTTP 200 with an
+        empty response body.
+
+      ## Scopes
+
+
+      | Scope | Description |
+
+      |-------|-------------|
+
+      | `audience:read` | Required for Get User List File Details
+      (`viewName=fileStatus` or `fileErrorReport`) |
+
+      | `audience:write` | Required for Create User List Metadata |
 
 
       ## Required headers
@@ -4797,13 +5004,51 @@ tags:
       ## Error codes
 
 
-      | HTTP Status Code | Message |
+      | Code | Message | HTTP Status Code |
 
-      |------------------|---------|
+      |--------|-------|-------------------|
 
-      | 400 | Bad Request — invalid or missing parameters, headers, or body |
+      | 401 | Invalid JWT | 401 |
 
-      | 500 | Internal Server Error — unexpected server failure |
+      | 2001 | Exception occurred while processing the request in the
+      application | 500 |
+
+      | 2003 | Invalid header value : {header} | 400 |
+
+      | 2005 | Missing header : {header} | 400 |
+
+      | 2006 | {header} Cannot be empty or null | 400 |
+
+      | 2009 | File Metadata input is incomplete, please provide all mandatory
+      fields [userlistFileName,userlistName,userlistOperation] | 400 |
+
+      | 2009 | FileName is not in the required format
+      FI<fiId>_filename_<yyyyMMddHHmmss>.csv | 400 |
+
+      | 2009 | Invalid operation name provided. Please provide one of these
+      valid values [ADD, CREATE, CREATE_OR_REPLACE, CREATE_OR_ADD, REMOVE,
+      REPLACE] | 400 |
+
+      | 2009 | Metadata already exists for the filename {userlistFileName} | 400
+      |
+
+      | 2009 | Input request is incomplete, please provide all mandatory fields
+      [userlistFileName,viewName] | 400 |
+
+      | 2009 | Input request is incomplete, please provide  mandatory field
+      [userlistFileName] | 400 |
+
+      | 2009 | Input request is incomplete, please provide  mandatory field
+      [viewName] | 400 |
+
+      | 2009 | Invalid viewname provided.Please provide one of these valid
+      values [fileErrorReport, fileStatus] | 400 |
+
+      | 2009 | No details exist in the system for the given filename. | 400 |
+
+      | 2009 | Malformed JSON request | 400 |
+
+      | 3000 | Validation Failed | 400 |
 
 
       ## Endpoints
@@ -5480,8 +5725,7 @@ paths:
                     refresh_token: C50r4eny6ySPpQwL1y4O48GkCwj5ujKA
                     token_type: Bearer
                     expires_in: '1799'
-                    id_token: >-
-                      eyJ0eXAiOiJKV1QiLCJraWQiOiJpZFRva2VuUnNhS2V5IiwiYWxnIjoiUlMyNTYifQ.eyJzdWIiOiI2MGZkMzQyOTE4OTA0NWEzOGQwNTQyNzQ1YThjYTFkYiIsImlzcyI6Imh0dHBzOi8vd3d3LmRpZ2l0YWxpbnNpZ2h0LmNvbSIsImlhdCI6MTc1OTk0NzMxMSwiZXhwIjoxNzU5OTQ3NjExfQ.FL2gdU9DmL_6x6iKX6eDls6LQsBnfQxCyBTvUUMoOcnXvxL1HfzovBMGbTIQZ6Tk94VNkPKqNik0z8hLx2TftKSP2M0fLyTBMFjNfODuZ4oMMwfoACTVhPoFXERrUJQg68kP5bsBGzUVPnjywiTI_TAeo2KA
+                    id_token: eyJ0eXAiOiJKV1QiLCJraWQiOiJpZFRva2VuUnNhS2V5IiwiYWxnIjoiUlMyNTYifQ.eyJzdWIiOiI2MGZkMzQyOTE4OTA0NWEzOGQwNTQyNzQ1YThjYTFkYiIsImlzcyI6Imh0dHBzOi8vd3d3LmRpZ2l0YWxpbnNpZ2h0LmNvbSIsImlhdCI6MTc1OTk0NzMxMSwiZXhwIjoxNzU5OTQ3NjExfQ.FL2gdU9DmL_6x6iKX6eDls6LQsBnfQxCyBTvUUMoOcnXvxL1HfzovBMGbTIQZ6Tk94VNkPKqNik0z8hLx2TftKSP2M0fLyTBMFjNfODuZ4oMMwfoACTVhPoFXERrUJQg68kP5bsBGzUVPnjywiTI_TAeo2KA
                 RefreshTokenGrantResponseV2:
                   summary: RefreshTokenGrantResponseV2
                   description: Example response body for the `refresh_token` grant type.
@@ -5867,15 +6111,6 @@ paths:
           schema:
             type: string
             example: '00016'
-        - name: Content-Type
-          in: header
-          required: true
-          description: >-
-            Media type of the request body. Must be
-            `application/x-www-form-urlencoded`.
-          schema:
-            type: string
-            example: application/x-www-form-urlencoded
       requestBody:
         required: true
         description: >
@@ -6314,7 +6549,7 @@ paths:
                 message: Error interacting with the service
                 code: UXU_30001
       x-position: 1
-  /ux-users/v1/customers/{customerId}/contact-methods:
+  /v1/customers/{customerId}/contact-methods:
     get:
       summary: Fetch Contact Methods
       description: Fetch customer contact methods like SMS, Voice and Email.
@@ -7506,8 +7741,7 @@ paths:
                         - key: legacyUserGuid
                           value: 8fe733f4e27246908f92e8f7c0b96847
                     identificationDocuments:
-                      - id: >-
-                          oijy4+4VXexnWs6+yhEv18pcwgPBbTjuSlvaC2uvGg8yZ/bbCohGxlST17X7/XO8EFo3LhqKTYdLXufAvqBb5MUnp36dkIgMKkWGMG/9PjyfWG2GKaHX99Tmh0oLkFAfo6UMPPzU/A+x3QnfLDNOgM/OP3ZcStcIlo0+FjBvFS0Ko/gUcVC2zNUqCv20haX+ZevPbU2X5UfZf6ZQYnt9umL5dvNtUvAEpuQZaaXmjVueUfjJJUZHeR6d/R4z8gK7rhXmqLgAGZXDYG7yQ2w3bI1uM6o3iXKvgCkOGnO3lVwPQK3PtGn5oj1zTjyXO5FdZEI9qsHPcHiqX7agnCY3wQ==
+                      - id: oijy4+4VXexnWs6+yhEv18pcwgPBbTjuSlvaC2uvGg8yZ/bbCohGxlST17X7/XO8EFo3LhqKTYdLXufAvqBb5MUnp36dkIgMKkWGMG/9PjyfWG2GKaHX99Tmh0oLkFAfo6UMPPzU/A+x3QnfLDNOgM/OP3ZcStcIlo0+FjBvFS0Ko/gUcVC2zNUqCv20haX+ZevPbU2X5UfZf6ZQYnt9umL5dvNtUvAEpuQZaaXmjVueUfjJJUZHeR6d/R4z8gK7rhXmqLgAGZXDYG7yQ2w3bI1uM6o3iXKvgCkOGnO3lVwPQK3PtGn5oj1zTjyXO5FdZEI9qsHPcHiqX7agnCY3wQ==
                         maskedId: '*****6789'
                         identificationDocumentType: SSN
                 UserProfileWithAllExpand:
@@ -7591,8 +7825,7 @@ paths:
                         - key: legacyUserGuid
                           value: 8fe733f4e27246908f92e8f7c0b96847
                     identificationDocuments:
-                      - id: >-
-                          e7DHXaJD2Ju90M/GKET5P26Dykp/m7m4r0KWRi4vPC9W6j5MVzn8WSvFouNFeefb1LgtcIzCMSfl138brDmuQqpQeMkBvAvqDgvUxI+Picu123PeoetESfwZwvPJ7s/pVR4mBUmDIAF6pWUMNJS0jFkFmf9d1l5cV3G/5biScUDwyaV7EoVxgccAdZQKSRuLjcS5gM+GMvUUHpQXHBHvKnzzij2MZEXdsj6y5zdk2uY8Xd44sKC1cgQfkP5aI8n/z9oOyx16ofGirv/GPrYFEcKKQTXMVtViOLyoTUoSFM4JjtlWPaBj+HxYelPTXkpOI0PrcNEPpfn4bmHPU8h1tA==
+                      - id: e7DHXaJD2Ju90M/GKET5P26Dykp/m7m4r0KWRi4vPC9W6j5MVzn8WSvFouNFeefb1LgtcIzCMSfl138brDmuQqpQeMkBvAvqDgvUxI+Picu123PeoetESfwZwvPJ7s/pVR4mBUmDIAF6pWUMNJS0jFkFmf9d1l5cV3G/5biScUDwyaV7EoVxgccAdZQKSRuLjcS5gM+GMvUUHpQXHBHvKnzzij2MZEXdsj6y5zdk2uY8Xd44sKC1cgQfkP5aI8n/z9oOyx16ofGirv/GPrYFEcKKQTXMVtViOLyoTUoSFM4JjtlWPaBj+HxYelPTXkpOI0PrcNEPpfn4bmHPU8h1tA==
                         maskedId: '*****6789'
                         identificationDocumentType: SSN
         '400':
@@ -7822,7 +8055,7 @@ paths:
             than a back-end service).
           schema:
             type: string
-            default: ' '
+            default: " "
         - name: user-agent
           in: header
           description: >-
@@ -7831,7 +8064,7 @@ paths:
             User-Agent}]`.
           schema:
             type: string
-            default: ' '
+            default: " "
         - name: offering_id
           in: header
           description: >-
@@ -7840,7 +8073,7 @@ paths:
             the application within Apigee.
           schema:
             type: string
-            default: ' '
+            default: " "
         - name: Accept
           in: header
           description: >-
@@ -7850,7 +8083,7 @@ paths:
             the default is application/xml.
           schema:
             type: string
-            default: ' '
+            default: " "
         - name: fiId
           in: path
           description: the ID assigned to the financial institution.
@@ -7874,7 +8107,7 @@ paths:
             its age) and go to the database to get a fresh copy of the data.
           schema:
             type: string
-            default: ' '
+            default: " "
         - name: fiCustomerIdType
           in: query
           description: >-
@@ -9775,8 +10008,7 @@ paths:
                 value:
                   startTime: '2026-03-27T00:00:00.000Z'
                   endTime: '2026-04-27T00:00:00.000Z'
-                  nextPageToken: >-
-                    MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
+                  nextPageToken: MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
               EventIds:
                 summary: EventIds
                 description: Filter by specific event identifiers.
@@ -9897,8 +10129,7 @@ paths:
                   description: |
                     Example response for a search banking activities.
                   value:
-                    nextPageToken: >-
-                      MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
+                    nextPageToken: MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
                     count: 3
                     bankingActivities:
                       - reqctx_canonicalid: '00016'
@@ -9944,8 +10175,7 @@ paths:
                         reqctx_transid: c550e280-88ee-47e8-bfc1-2c219f895eaa
                         reqctx_loginid: bbpautouser_2672337892
                         reqctx_bcindex: '16'
-                        accountnumberhashed: >-
-                          03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4
+                        accountnumberhashed: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4
                         routingnumber: '121000358'
                         paymentid: 1d9247b0-84ce-4310-aced-9086b3d7c533
                         reqctx_useragent: PostmanRuntime/7.53.0
@@ -9955,8 +10185,7 @@ paths:
                         reqctx_homeid: '00016'
                       - reqctx_canonicalid: '00016'
                         paymentdate: Mon, Apr 27, 2026
-                        fromaccounthashed: >-
-                          d1c6c03bf6184a1e101aaf12705405e2e92bd33d35d00a4ab9e4f3c2811b5598
+                        fromaccounthashed: d1c6c03bf6184a1e101aaf12705405e2e92bd33d35d00a4ab9e4f3c2811b5598
                         fee: '9.0'
                         channel: ONLINE
                         source: Web
@@ -10039,14 +10268,12 @@ paths:
                         eventdate: '2026-04-27'
                         reqctx_userid: c1d214fd101711ea92b6005056a0456e
                         reqctx_bcindex: '16'
-                        accountnumberhashed: >-
-                          20ef0f0c8d0eea98772412cea9b3b92612e3e53cb5e59152b5703165f56e8a53
+                        accountnumberhashed: 20ef0f0c8d0eea98772412cea9b3b92612e3e53cb5e59152b5703165f56e8a53
                         guid: 20600d88-4295-11f1-b264-f6df74297e1a
                         reqctx_useragent: Apache-HttpClient/5.4.4 (Java/17.0.4.1)
                         eventtype: Audit
                         reqctx_region: qa
-                        reqctx_requesturi: >-
-                          /mais/v1/fis/00016/fiCustomers/c1d214fd101711ea92b6005056a0456e/events
+                        reqctx_requesturi: /mais/v1/fis/00016/fiCustomers/c1d214fd101711ea92b6005056a0456e/events
                         reqctx_onbehalfof: '00016'
                         reqctx_sessionid: '0'
                         reqctx_homeid: '00016'
@@ -13813,6 +14040,729 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       x-codegen-request-body-name: transferRequest
       x-position: 1
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments:
+    post:
+      operationId: createPaymentV1
+      summary: Initiate a payment
+      description: >
+        Submit one or more payments through a single, rail-agnostic request. You
+        send business intent — a paymentDirection (SEND or COLLECT), the debtor
+        and creditor, the amount, and a paymentMethod (ACH, INSTANT-PAY,
+        DOM-WIRE, INT-WIRE, or TRANSFER) — and the Payment Gateway Service
+        resolves the rail and the ISO 20022 mapping for you. The call returns an
+        acknowledgement with a canonical paymentId and initial status; all
+        subsequent lifecycle updates are delivered asynchronously via status
+        webhooks or the status API.
+
+
+        **Use this endpoint to:**
+
+
+        - Submit an outbound (**SEND**) or inbound (**COLLECT**) partner payment
+        initiation.
+
+        - Receive a pacs.002-style `201` acknowledgement with PaymentHub
+        `paymentId`.
+
+        - Retry safely using the same `X-Idempotency-Key` and request body when
+        appropriate.
+
+
+        **Behavior and capabilities:**
+
+
+        - Validates OAuth JWT, partner application headers, and idempotency key
+        before accepting the
+          instruction.
+        - Supports 100 transactions per request in the current release.
+
+        - Returns hub status codes on acceptance (for example `SCHEDULED` with
+        ISO group status `ACTC`).
+      tags:
+        - Payment Gateway Service
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/PaymentGatewayClientAppIdRequest'
+        - $ref: '#/components/parameters/PaymentGatewayIdempotencyKeyRequest'
+      requestBody:
+        required: true
+        description: >-
+          ISO 20022-modelled payment initiation body (rail-specific fields on
+          each transaction).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentGatewayPaymentRequest'
+            example:
+              userId: USR-88210
+              paymentDirection: SEND
+              groupHeader:
+                messageId: MSG-20261015-00042
+                creationDateTime: '2026-10-15T14:30:00Z'
+                numberOfTransactions: 1
+              transactions:
+                - paymentIdentification:
+                    endToEndId: E2E-INVOICE-88412
+                  amount:
+                    value: '1500.00'
+                    currency: USD
+                    type: DEFAULT
+                  paymentMethod:
+                    proprietary: INT-WIRE
+                  debtor:
+                    name: Acme Corp
+                    partyType: BUSINESS
+                  creditor:
+                    name: Global Supplies Ltd
+                    partyType: BUSINESS
+      responses:
+        '201':
+          description: Payment accepted or scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayPaymentResponse'
+              example:
+                userId: USR-88210
+                paymentDirection: SEND
+                originalGroupInformationAndStatus:
+                  originalMessageId: MSG-20261015-00042
+                  originalNumberOfTransactions: 1
+                  groupStatus: ACTC
+                  groupStatusCode: SCHEDULED
+                transactionInformationAndStatus:
+                  - originalEndToEndId: E2E-INVOICE-88412
+                    paymentId: PMT-9F3A2B1C
+                    statusCode: SCHEDULED
+                    transactionStatus: ACTC
+        '400':
+          description: Malformed JSON or missing required headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: BAD_REQUEST
+                message: Malformed JSON or missing required request fields.
+        '401':
+          description: Bearer token missing, expired, or malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INVALID_TOKEN
+                message: Bearer token missing, expired, or malformed.
+        '403':
+          description: Missing required OAuth scope or institution entitlement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INSUFFICIENT_SCOPE
+                message: Token lacks the required OAuth scope.
+        '409':
+          description: Idempotency key reused with a different body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: IDEMPOTENCY_KEY_CONFLICT
+                message: Idempotency key reused with a different request body.
+        '422':
+          description: Schema or business-rule validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: VALIDATION_ERROR
+                message: userId must not be blank
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INTERNAL_ERROR
+                message: Unexpected error; safe to retry with the same idempotency key.
+        '503':
+          description: Service temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: Service temporarily unavailable.
+      x-position: 1
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}:
+    get:
+      operationId: getPaymentV1
+      summary: Retrieve a payment
+      description: >
+        Returns full authoritative detail for one payment previously created
+        through payment initiation
+
+        or received through an inbound receive flow. Use after cancel
+        submission, status callbacks, or
+
+        initiation to read the current canonical `statusCode` and ISO
+        `transactionStatus`.
+
+
+        **Use this endpoint to:**
+
+
+        - Poll payment fulfillment after initiation or cancel.
+
+        - Read hub status, amounts, and party references for a canonical
+        `paymentId`.
+
+
+        **Behavior and capabilities:**
+
+
+        - Institution context is derived from the OAuth access token (no
+        separate `institutionId` header).
+
+        - Requires `payment-read` scope (same gateway role as write in the
+        current release).
+
+        - Unknown payment for the caller returns `404` `PAYMENT_NOT_FOUND`.
+      tags:
+        - Payment Gateway Service
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/PaymentIdPath'
+      responses:
+        '200':
+          description: Payment detail for the requested paymentId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayPaymentDetail'
+              example:
+                paymentId: PMT-9F3A2B1C
+                userId: USR-88210
+                paymentDirection: SEND
+                paymentMethod:
+                  proprietary: INT-WIRE
+                originalMessageId: MSG-20261015-00042
+                originalEndToEndId: E2E-VENDOR-4471
+                paymentIdentification:
+                  instructionId: INS-2026-VND-4471
+                  endToEndId: E2E-VENDOR-4471
+                debtor:
+                  name: Acme Corp
+                  partyType: BUSINESS
+                  account:
+                    identificationType: USABA
+                    identification: '0210000215555555'
+                creditor:
+                  name: Global Supplies Ltd
+                  partyType: BUSINESS
+                  account:
+                    identificationType: SWIFT
+                    identification: GB29NWBK60161331926819
+                debtorAgent:
+                  financialInstitutionId:
+                    bicfi: CHASUS33
+                  name: JPMorgan Chase Bank NA
+                creditorAgent:
+                  financialInstitutionId:
+                    bicfi: NWBKGB2L
+                  name: NatWest Bank plc
+                ultimateDebtor:
+                  name: Acme Holding LLC
+                  partyType: BUSINESS
+                ultimateCreditor:
+                  name: Global Supplies Treasury BV
+                  partyType: BUSINESS
+                intermediaryBank:
+                  bicfi: BOFAUS3N
+                  name: Bank of America NA
+                  country: US
+                mandateInformation:
+                  mandateId: MND-2026-ACME-000884
+                  signatureDate: '2026-01-05'
+                amount:
+                  value: '1500.00'
+                  currency: USD
+                  type: DEFAULT
+                statusCode: SETTLED
+                transactionStatus: ACSC
+        '400':
+          description: Malformed request or missing required headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: BAD_REQUEST
+                message: Malformed JSON or missing required request fields.
+        '401':
+          description: Bearer token missing, expired, or malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INVALID_TOKEN
+                message: Bearer token missing, expired, or malformed.
+        '403':
+          description: Missing required OAuth scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INSUFFICIENT_SCOPE
+                message: Token lacks the required OAuth scope.
+        '404':
+          description: Payment not found for the caller institution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: PAYMENT_NOT_FOUND
+                message: Payment not found.
+        '422':
+          description: Schema or business-rule validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: VALIDATION_ERROR
+                message: paymentId must not be blank
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INTERNAL_ERROR
+                message: Unexpected error; safe to retry with the same idempotency key.
+        '503':
+          description: Service temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: Service temporarily unavailable.
+      x-position: 2
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get:
+    post:
+      operationId: batchGetPaymentsV1
+      summary: Batch retrieve payments
+      description: >
+        Returns full payment detail for an explicit list of `paymentIds` (1 to
+        25). POST carries the id
+
+        list in the body; the operation is a safe read and does not change
+        payment state.
+
+
+        **Use this endpoint to:**
+
+
+        - Refresh status for multiple payments after batch initiation or
+        reconciliation.
+
+        - Resolve which ids exist without failing the whole call when some ids
+        are unknown.
+
+
+        **Behavior and capabilities:**
+
+
+        - Ids that do not exist or belong to another institution appear in
+        `notFound`; HTTP `200` is still returned.
+
+        - Duplicate ids are de-duplicated; each resolved payment appears once in
+        `data`.
+
+        - Each `data` item matches the shape of **Retrieve a payment**.
+      tags:
+        - Payment Gateway Service
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+      requestBody:
+        required: true
+        description: List of PaymentHub `paymentId` values to retrieve (1 to 25 per call).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentGatewayBatchGetRequest'
+            example:
+              paymentIds:
+                - string
+      responses:
+        '200':
+          description: Resolved payments in `data`; unresolved ids in `notFound`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayBatchGetResponse'
+              example:
+                data:
+                  - paymentId: PMT-9F3A2B1C
+                    userId: USR-88210
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: INT-WIRE
+                    originalEndToEndId: E2E-VENDOR-4471
+                    debtor:
+                      name: Acme Corp
+                      partyType: BUSINESS
+                    creditor:
+                      name: Global Supplies Ltd
+                      partyType: BUSINESS
+                    amount:
+                      value: '1500.00'
+                      currency: USD
+                      type: DEFAULT
+                    statusCode: SETTLED
+                    transactionStatus: ACSC
+                  - paymentId: PMT-7A2B1C9F
+                    userId: USR-88210
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: INT-WIRE
+                    originalEndToEndId: E2E-INVOICE-99201
+                    debtor:
+                      name: Acme Corp
+                      partyType: BUSINESS
+                    creditor:
+                      name: Northwind Traders Inc
+                      partyType: BUSINESS
+                    amount:
+                      value: '275.50'
+                      currency: USD
+                      type: DEFAULT
+                    statusCode: PROCESSING
+                    transactionStatus: ACSP
+                notFound: []
+        '400':
+          description: Malformed JSON or missing required headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: BAD_REQUEST
+                message: Malformed JSON or missing required request fields.
+        '401':
+          description: Bearer token missing, expired, or malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INVALID_TOKEN
+                message: Bearer token missing, expired, or malformed.
+        '403':
+          description: Missing required OAuth scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INSUFFICIENT_SCOPE
+                message: Token lacks the required OAuth scope.
+        '422':
+          description: Validation failure (empty list, more than 25 ids, or blank id)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: VALIDATION_ERROR
+                message: paymentIds must contain between 1 and 25 items.
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INTERNAL_ERROR
+                message: Unexpected error; safe to retry with the same idempotency key.
+        '503':
+          description: Service temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: Service temporarily unavailable.
+      x-position: 3
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/cancel:
+    post:
+      operationId: cancelPaymentV1
+      summary: Cancel a payment
+      description: >
+        Requests cancellation of a payment while it is still in a cancellable
+        state. Optional body
+
+        may include a human-readable `reason` for audit.
+
+
+        **Use this endpoint to:**
+
+
+        - Submit a cancel instruction for a hub `paymentId`.
+
+        - Retry safely with the same `X-Idempotency-Key` when appropriate.
+
+
+        **Behavior and capabilities:**
+
+
+        - HTTP `200` with `statusCode: SUBMITTED` acknowledges acceptance only —
+        use **Retrieve a payment**
+          for the current cancel outcome.
+        - Requires partner application and idempotency headers (same pattern as
+        **Initiate a payment**).
+      tags:
+        - Payment Gateway Service
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/PaymentIdPath'
+        - $ref: '#/components/parameters/PaymentGatewayClientAppIdRequest'
+        - $ref: '#/components/parameters/PaymentGatewayIdempotencyKeyRequest'
+      requestBody:
+        required: false
+        description: Optional cancel reason for audit and partner forwarding.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentGatewayCancelRequest'
+            example: {}
+      responses:
+        '200':
+          description: Cancel request accepted for processing (not cancel outcome)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayCancelResponse'
+              example:
+                paymentId: PMT-9F3A2B1C
+                statusCode: SUBMITTED
+                submittedAt: '2026-06-29T14:05:00Z'
+        '400':
+          description: Malformed JSON or missing required headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: BAD_REQUEST
+                message: Malformed JSON or missing required request fields.
+        '401':
+          description: Bearer token missing, expired, or malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INVALID_TOKEN
+                message: Bearer token missing, expired, or malformed.
+        '403':
+          description: Missing required OAuth scope or institution entitlement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INSUFFICIENT_SCOPE
+                message: Token lacks the required OAuth scope.
+        '404':
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: PAYMENT_NOT_FOUND
+                message: Payment not found.
+        '422':
+          description: Schema or business-rule validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: VALIDATION_ERROR
+                message: paymentId must not be blank
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INTERNAL_ERROR
+                message: Unexpected error; safe to retry with the same idempotency key.
+        '503':
+          description: Service temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: Service temporarily unavailable.
+      x-position: 4
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/status:
+    post:
+      operationId: updatePaymentStatusV1
+      summary: Update payment status
+      description: >
+        Reports a payment status transition from a fintech partner or processor
+        to
+
+        `dbk-mm-payment-gatewayservice` using a **CloudEvents 1.0** envelope
+        (`attributes` + `data`).
+
+
+        **Use this endpoint to:**
+
+
+        - Post asynchronous payment status updates tied to a canonical
+        PaymentHub `paymentId`.
+
+        - Propagate processor or partner sub-status and ISO transaction status
+        codes.
+
+        - Correlate inbound events using CloudEvents `attributes.id` (echoed as
+        `ceId` when accepted).
+
+
+        **Behavior and capabilities:**
+
+
+        - Path `paymentId` must match `data.paymentId`.
+
+        - Accepts CloudEvents metadata including `idempotencykey` for
+        deduplication.
+
+        - Returns an acknowledgement with `received`, hub `statusCode`, and a
+        human-readable `message`.
+      tags:
+        - Payment Gateway Service
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/PaymentIdPath'
+      requestBody:
+        required: true
+        description: >
+          CloudEvents 1.0 envelope (`attributes` + `data`) reporting a payment
+          status transition.
+
+          Path `paymentId` must match `data.paymentId`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentGatewayPaymentStatusRequest'
+            example:
+              attributes:
+                specversion: '1.0'
+                id: string
+                source: string
+                time: '2026-01-01T00:00:00Z'
+                idempotencykey: string
+              data:
+                paymentId: string
+                paymentDirection: SEND
+                paymentMethod:
+                  proprietary: ACH
+                statusCode: PROCESSING
+                transactionStatus: ACTC
+      responses:
+        '200':
+          description: Status update accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayPaymentStatusResponse'
+              example:
+                ceId: EVT-C8F2D3A0
+                paymentId: PMT-9F3A2B1C
+                received: true
+                statusCode: PROCESSING
+                message: Successfully posted payment status
+        '400':
+          description: Malformed JSON or missing required headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: BAD_REQUEST
+                message: Malformed JSON or missing required request fields.
+        '401':
+          description: Bearer token missing, expired, or malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INVALID_TOKEN
+                message: Bearer token missing, expired, or malformed.
+        '403':
+          description: Missing required OAuth scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INSUFFICIENT_SCOPE
+                message: Token lacks the required OAuth scope.
+        '409':
+          description: >-
+            Business conflict (for example paymentId mismatch or invalid
+            transition)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: PAYMENT_ID_MISMATCH
+                message: Path paymentId does not match data.paymentId.
+        '422':
+          description: Schema or business-rule validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: VALIDATION_ERROR
+                message: attributes.idempotencykey must not be blank
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse1'
+              example:
+                code: INTERNAL_ERROR
+                message: Unexpected error processing status update.
+      x-position: 5
   /v1/alert-templates:
     get:
       summary: List Alert Templates
@@ -17468,20 +18418,15 @@ paths:
                   value:
                     links:
                       - rel: first
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
                       - rel: prev
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
                       - rel: self
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
                       - rel: next
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=2&size=10&sort=groupName,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=2&size=10&sort=groupName,asc
                       - rel: last
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=14&size=10&sort=groupName,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=14&size=10&sort=groupName,asc
                     content:
                       - groupId: 6dec7bda-e26c-411e-bea0-3b274bb7e5cc
                         groupName: AIC_AUTOMATION_USERS_GRP
@@ -17946,25 +18891,20 @@ paths:
                   value:
                     links:
                       - rel: first
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
                       - rel: self
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
                       - rel: next
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=1&size=5
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=1&size=5
                       - rel: last
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=155&size=5
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=155&size=5
                     content:
                       - jobId: 3096cc3e-9071-493e-8b49-86550f44b832
                         groupId: 1b5e6f38-aa96-4add-a2d7-abdc6499a75a
                         groupName: 00016_Kranti
                         groupType: EXPERIENCE_GROUP
                         inputFileName: user-list-securitynops.csv
-                        workingFileName: >-
-                          00016/uploads/00016-1777286444762-user-list-securitynops.csv
+                        workingFileName: 00016/uploads/00016-1777286444762-user-list-securitynops.csv
                         type: ADD
                         totalRecordsCount: 1
                         successRecordsCount: 1
@@ -17975,8 +18915,7 @@ paths:
                         lastUpdatedDateTime: '2026-04-27T10:41:07.124Z'
                         links:
                           - rel: self
-                            href: >-
-                              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/3096cc3e-9071-493e-8b49-86550f44b832
+                            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/3096cc3e-9071-493e-8b49-86550f44b832
                       - jobId: 159042b2-c894-465f-892d-5ad045de0e21
                         groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
                         groupName: '1025'
@@ -17995,8 +18934,7 @@ paths:
                         lastUpdatedDateTime: '2026-04-16T15:14:58.658Z'
                         links:
                           - rel: self
-                            href: >-
-                              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/159042b2-c894-465f-892d-5ad045de0e21
+                            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/159042b2-c894-465f-892d-5ad045de0e21
                       - jobId: d68395cc-fa02-477f-90b9-e80597eda0a8
                         groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
                         groupName: '1025'
@@ -18015,8 +18953,7 @@ paths:
                         lastUpdatedDateTime: '2026-05-09T12:01:02.715Z'
                         links:
                           - rel: self
-                            href: >-
-                              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/d68395cc-fa02-477f-90b9-e80597eda0a8
+                            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/d68395cc-fa02-477f-90b9-e80597eda0a8
                       - jobId: 270c36ce-af42-426e-8559-02ed1e36a417
                         groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
                         groupName: '1025'
@@ -18033,8 +18970,7 @@ paths:
                         lastUpdatedDateTime: '2026-08-10T23:59:33.186Z'
                         links:
                           - rel: self
-                            href: >-
-                              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/270c36ce-af42-426e-8559-02ed1e36a417
+                            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/270c36ce-af42-426e-8559-02ed1e36a417
                       - jobId: 0b0ed578-4a9a-4392-a72a-5504ec76fa10
                         groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
                         groupName: '1025'
@@ -18051,8 +18987,7 @@ paths:
                         lastUpdatedDateTime: '2026-04-15T08:42:26.828Z'
                         links:
                           - rel: self
-                            href: >-
-                              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/0b0ed578-4a9a-4392-a72a-5504ec76fa10
+                            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/0b0ed578-4a9a-4392-a72a-5504ec76fa10
                     page:
                       size: 5
                       totalElements: 779
@@ -18239,8 +19174,7 @@ paths:
                   value:
                     links:
                       - rel: self
-                        href: >-
-                          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/a336c6bb-ef56-49f4-927a-69a332b35436/errors?page=0&size=20&sort=lineNbr,asc
+                        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/a336c6bb-ef56-49f4-927a-69a332b35436/errors?page=0&size=20&sort=lineNbr,asc
                     content:
                       - lineNbr: 2
                         errorMsg: >-
@@ -18260,281 +19194,484 @@ paths:
       x-position: 3
   /pss/v1/fis/{fiId}/audiences/userListJobs:
     post:
-      summary: Create User List Upload Job
-      description: >-
-        Enqueues a job for uploading a user list with the given name to
-        Promotion Suite, returning a job ID. The job then completes later, at
-        which point the user list is visible as a target audience in Promotion
-        Suite. This is an alternative to uploading a user list in the Promotion
-        Suite UI and waiting for the upload to complete before being able to do
-        anything else in it.
-      operationId: createUserListV1
       tags:
         - Promotions Suite
+      summary: Create User List Upload Job
+      description: >
+        Enqueues a job to upload a named user list to Promotions Suite. The
+        request returns a `jobId`
+
+        immediately. The user list becomes available as a campaign audience
+        after the job reaches
+
+        the `Uploading` or `Completed` state.
+
+
+        **Use this endpoint to:**
+
+
+        - Upload a user list programmatically without using the Promotions Suite
+        UI.
+
+        - Create or update a campaign audience from member IDs generated by an
+        external workflow.
+
+        - Obtain a `jobId` to track user list upload progress.
+
+
+        **Behavior and capabilities:**
+
+
+        - `name` is required, max 50 characters, and may contain only letters,
+        numbers, spaces,
+          underscores (`_`), and hyphens (`-`).
+        - `users` is required and must contain at least one retail banking
+        member ID.
+
+        - `description` is optional, max 200 characters. If omitted, the default
+        value is
+          `Originally uploaded on {timestamp}`.
+
+        ### Next Steps
+
+
+        After the job is accepted, use the [Get User List Upload
+        Job](/api/generated/get-user-list-job-v-1/)
+
+        endpoint to monitor job status and upload progress.
+      operationId: createUserListJobV1
       parameters:
-        - name: fiId
-          in: path
-          description: Identifies the financial institution
-          required: true
-          schema:
-            type: string
         - $ref: '#/components/parameters/OAuthV1Authorization'
         - $ref: '#/components/parameters/DITidRequest'
-        - name: originating_ip
-          in: header
-          description: >-
-            The IP address of the device making the request. If not provided,
-            the IP address logged will be extracted from the HTTP request.
-          schema:
-            type: string
+        - $ref: '#/components/parameters/FiId'
       requestBody:
-        description: >-
-          The name of the user list and the member IDs of the users it will
-          contain.
+        required: true
+        description: |
+          Request payload for creating a user list upload job.
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserList'
-        required: true
+              $ref: '#/components/schemas/UserListJobRequest'
+            examples:
+              CreateUserListJobRequest:
+                summary: CreateUserListJobRequest
+                description: >
+                  Creates a user list upload job with a name, optional
+                  description, and member IDs.
+                value:
+                  name: High Value Customers
+                  description: Premium segment users for the Q3 campaign
+                  users:
+                    - '123456'
+                    - '11223355'
+                    - '9876543'
       responses:
         '202':
-          description: >-
-            The job ID of the successfully enqueued user list upload job.
-            **Note:** The current iteration of the system always returns
-            `"None"`.
+          description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UploadResponse'
+                $ref: '#/components/schemas/UserListJobResponse'
+              examples:
+                CreateUserListJobResponse:
+                  summary: CreateUserListJobResponse
+                  description: >-
+                    Returned when the user list upload job is accepted for
+                    processing.
+                  value:
+                    jobId: '21583128690857299'
         '400':
-          description: >-
-            Returned when the submitted request does not match the requirements
-            defined in the specification. The provided error message will tell
-            you more.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError400'
         '401':
-          description: >-
-            There was an authorization error. Check that the supplied
-            credentials are correct.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError401'
         '429':
-          description: >-
-            The system is currently too busy processing other user list upload
-            jobs. Try again later.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError429'
         '500':
-          description: An unexpected error occurred while handling the request.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
-      x-codegen-request-body-name: body
+          $ref: '#/components/responses/PromotionsSuiteError500'
       x-position: 2
   /pss/v1/fis/{fiId}/audiences/userListJobs/{jobId}:
     get:
-      summary: Get User List Upload Status
-      description: >-
-        Gets the status of a user list upload job, showing its current state and
-        progress.
-      operationId: getUserListStatusV1
       tags:
         - Promotions Suite
+      summary: Get User List Upload Job
+      description: >
+        Retrieves the current status and progress of a user list upload job
+        identified by `jobId`.
+
+
+        **Use this endpoint to:**
+
+
+        - Track upload progress after a job is accepted.
+
+        - Confirm when a user list is available in Promotions Suite for campaign
+        targeting.
+
+        - Review validation errors and failed member IDs when a job does not
+        complete successfully.
+
+
+        **Behavior and capabilities:**
+
+
+        - `jobId` must match the value returned by the
+          [Create User List Upload Job](/api/generated/create-user-list-job-v-1/).
+        - Job status is retained for 30 days after completion.
+
+        - `status.code` progresses through `Converting`, `Committing`,
+        `Uploading`, and `Completed`;
+          failed jobs return `Failed`.
+        - `memberIdsCount` and `validMemberIdsCount` remain `0` until conversion
+        reports counts.
+
+        - User lists are available in Promotions Suite starting in the
+        `Uploading` state.
+
+        - The response includes `jobId`, `listName`, `fiId`, member counts,
+        `status`, and
+          `startTimestamp`.
+      operationId: getUserListJobV1
       parameters:
-        - name: fiId
-          in: path
-          description: Identifies the financial institution
-          required: true
-          schema:
-            type: string
-        - name: jobId
-          in: path
-          description: >-
-            The ID of the user list upload job to check. A job ID is returned in
-            the response of a successful request to enqueue a user list upload
-            job
-          required: true
-          schema:
-            type: string
         - $ref: '#/components/parameters/OAuthV1Authorization'
         - $ref: '#/components/parameters/DITidRequest'
-        - name: originating_ip
-          in: header
-          description: >-
-            The IP address of the device making the request. If not provided,
-            the IP address logged will be extracted from the HTTP request.
+        - $ref: '#/components/parameters/FiId'
+        - name: jobId
+          in: path
+          required: true
+          description: >
+            Identifier of the user list upload job returned by the
+
+            [Create User List Upload
+            Job](/api/generated/create-user-list-job-v-1/).
           schema:
             type: string
+            example: '21583128690857299'
       responses:
         '200':
-          description: Status of the User List Upload Job, for the supplied jobId
+          description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/JobUploadStatus'
+                $ref: '#/components/schemas/UserListJobStatus'
+              examples:
+                GetUserListJobStatusCompletedResponse:
+                  summary: GetUserListJobStatusCompletedResponse
+                  description: >
+                    Response returned when a user list upload job has completed
+                    successfully.
+                  value:
+                    jobId: '21583128690857299'
+                    listName: test_upload_promotions
+                    fiId: '00016'
+                    memberIdsCount: 50000
+                    validMemberIdsCount: 49750
+                    status:
+                      code: Completed
+                      failedUsers: []
+                      uploadedUsers: 49750
+                      message: ''
+                    startTimestamp: '2026-07-23T16:19:00.613Z'
+                GetUserListJobStatusInProgressResponse:
+                  summary: GetUserListJobStatusInProgressResponse
+                  description: >
+                    Response returned while the user list upload job is still in
+                    progress.
+                  value:
+                    jobId: '21583128690857299'
+                    listName: test_upload_promotions
+                    fiId: '00016'
+                    memberIdsCount: 0
+                    validMemberIdsCount: 0
+                    status:
+                      code: Committing
+                      failedUsers: []
+                      uploadedUsers: 0
+                      message: ''
+                    startTimestamp: '2026-08-27T13:13:20.839Z'
         '400':
-          description: >-
-            Returned when the submitted request does not match the requirements
-            defined in the specification. The provided error message will tell
-            you more.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError400'
         '401':
-          description: >-
-            There was an authorization error. Check that the supplied
-            credentials are correct.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
-        '429':
-          description: >-
-            The system is currently too busy processing other user list upload
-            jobs. Try again later.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError401'
+        '404':
+          $ref: '#/components/responses/PromotionsSuiteError404'
         '500':
-          description: An unexpected error occurred while handling the request.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error4'
+          $ref: '#/components/responses/PromotionsSuiteError500'
       x-position: 1
   /v1/userlists:
-    get:
-      summary: Get User List Details
-      description: >-
-        Gets user list details corresponding to the viewName, userlistFileName
-        specified
-      operationId: getUserListDetailsV1
+    post:
       tags:
         - Audience
+      summary: Create User List Metadata
+      description: >
+        Creates metadata for a user list file uploaded through SFTP. The
+        metadata associates the
+
+        uploaded file with a user list name, optional description, and the
+        operation to perform when
+
+        the file is processed.
+
+
+        **Use this endpoint to:**
+
+
+        - Register metadata for a user list file that has already been uploaded
+        through SFTP.
+
+        - Specify whether users in the file should be used to create, replace,
+        add to, or remove
+          users from a user list.
+        - Provide an optional description for the audience list used in customer
+        campaigns.
+
+
+        **Behavior and capabilities:**
+
+
+        - Upload the CSV file to SFTP before calling this endpoint.
+        `userlistFileName` must match
+          the uploaded file name.
+        - `userlistFileName` is required and must follow
+        `FI<fiId>_<fileLabel>_<yyyyMMddHHmmss>.csv`,
+          where `fiId` is a 5-digit financial institution ID.
+        - `userlistName` and `userlistOperation` are required. Supported
+        operations: `CREATE`,
+          `REPLACE`, `ADD`, `REMOVE`, `CREATE_OR_REPLACE`, and `CREATE_OR_ADD`.
+        - `userlistDescription` is optional.
+
+        - Only the first entry in `userLists` is processed.
+
+        - Metadata can be submitted only once per `userlistFileName`.
+
+        - On success, the metadata is stored and an empty response body is
+        returned. File processing
+          continues asynchronously.
+
+        ### Next Steps
+
+
+        After creating metadata, use the
+
+        [Get User List File Details](/api/generated/get-user-list-details-v-1/)
+
+        endpoint with `viewName=fileStatus` to monitor processing, or with
+        `viewName=fileErrorReport`
+
+        to review error report availability.
+      operationId: createUserListMetadataV1
       parameters:
         - $ref: '#/components/parameters/OAuthV2Authorization'
         - $ref: '#/components/parameters/TransactionIdRequest'
-        - in: header
-          name: Content-Type
-          schema:
-            type: string
-          description: >-
-            The data format the client expects to receive in the response.
-            Currently the only supported value `application/json`.
-          example: application/json
+      requestBody:
+        required: true
+        description: >
+          Request payload used to create metadata for an SFTP-uploaded user list
+          file.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserListMetadataRequest'
+            examples:
+              CreateUserListMetadataRequest:
+                summary: CreateUserListMetadataRequest
+                description: >
+                  Creates metadata for an SFTP-uploaded user list file and
+                  specifies how the file
+
+                  should be processed.
+                value:
+                  userLists:
+                    - fileMetadata:
+                        userlistFileName: FI00516_userList_20201208120224.csv
+                        userlistName: High Value Customers
+                        userlistOperation: CREATE
+                        userlistDescription: Premium segment users for the Q3 campaign
+      responses:
+        '200':
+          description: Success. Returns an empty response body.
+        '400':
+          $ref: '#/components/responses/AudienceError400'
+        '401':
+          $ref: '#/components/responses/AudienceError401'
+        '500':
+          $ref: '#/components/responses/AudienceError500'
+      x-position: 2
+    get:
+      tags:
+        - Audience
+      summary: Get User List File Details
+      description: >
+        Retrieves processing details for a user list file identified by
+        `userlistFileName`. The
+
+        `viewName` parameter determines whether the response includes processing
+        status or error
+
+        report details.
+
+
+        **Use this endpoint to:**
+
+
+        - Check processing status, user counts, and processing messages.
+
+        - Determine whether an error report is available.
+
+        - Retrieve error report details when a report has been generated.
+
+
+        **Behavior and capabilities:**
+
+
+        - `userlistFileName` and `viewName` are required.
+
+        - `userlistFileName` must match
+        `FI<fiId>_<fileLabel>_<yyyyMMddHHmmss>.csv`.
+
+        - Supported `viewName` values:
+          - `fileStatus`: Returns `fileMetadata` and `fileStatus`, including job status, user counts,
+            and report availability.
+          - `fileErrorReport`: Returns `fileMetadata` and, when available, `fileErrorReport`.
+            `fileErrorReport` is omitted when no report has been generated and no availability
+            message applies.
+        - If processing has not started, `fileStatus.jobStatusMessage` is
+          `Processing Job not yet created.`
+      operationId: getUserListDetailsV1
+      parameters:
+        - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/TransactionIdRequest'
         - name: userlistFileName
           in: query
           required: true
+          description: >
+            Name of the SFTP-uploaded user list file. Must follow
+
+            `FI<fiId>_<fileLabel>_<yyyyMMddHHmmss>.csv`, where `fiId` is a
+            5-digit financial institution
+
+            ID.
           schema:
             type: string
+            pattern: ^FI[0-9]{5}_[^\s]+_[0-9]{14}\.csv$
+            example: FI00516_userList_20201208120224.csv
         - name: viewName
           in: query
           required: true
+          description: >
+            Response view to return:
+
+            - `fileStatus`: Processing status, job details, and user counts.
+
+            - `fileErrorReport`: Error report details or report availability
+            information.
           schema:
             type: string
+            enum:
+              - fileStatus
+              - fileErrorReport
+            example: fileStatus
       responses:
         '200':
-          description: OK
+          description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserListsFileResponse'
+                $ref: '#/components/schemas/UserListDetailsResponse'
               examples:
-                fileStatus:
+                GetUserListFileStatusResponse:
+                  summary: GetUserListFileStatusResponse
+                  description: >
+                    Example response for `viewName=fileStatus` showing a
+                    completed processing job.
                   value:
                     userLists:
                       - fileMetadata:
-                          userlistFileName: FI04175_MetaData_20220315161127.csv
-                          userlistName: UserList15Mar
+                          userlistFileName: FI00516_userList_20201208120224.csv
+                          userlistName: High Value Customers
                           userlistOperation: CREATE
-                          userlistDescription: Either MemberId's or GUID's
+                          userlistDescription: Premium segment users for the Q3 campaign
+                        fileStatus:
+                          jobId: 3096cc3e-9071-493e-8b49-86550f44b832
+                          succeededUserCount: 0
+                          jobStatus: FAILED
+                          jobStatusMessage: Import failed.  See detailed report.
+                          userCount: 10
+                          failedUserCount: 10
+                          reportAvailableUntil: '20201215120224'
+                          isReportAvailable: 'true'
+                          errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
+                          fileSentDate: '2026-07-23T16:19:00.613Z'
+                GetUserListFileStatusPendingResponse:
+                  summary: GetUserListFileStatusPendingResponse
+                  description: >
+                    Example response for `viewName=fileStatus` when processing
+                    has not yet started.
+                  value:
+                    userLists:
+                      - fileMetadata:
+                          userlistFileName: FI00516_userList_20201208120224.csv
+                          userlistName: High Value Customers
+                          userlistOperation: CREATE
+                          userlistDescription: Premium segment users for the Q3 campaign
                         fileStatus:
                           succeededUserCount: 0
                           jobStatusMessage: Processing Job not yet created.
                           userCount: 0
                           failedUserCount: 0
-                  description: Response for viewName=fileStatus request.
-                fileErrorReport:
+                GetUserListFileErrorReportResponse:
+                  summary: GetUserListFileErrorReportResponse
+                  description: >
+                    Example response for `viewName=fileErrorReport` when an
+                    error report is available.
                   value:
                     userLists:
                       - fileMetadata:
-                          userlistFileName: FI04715_SuccessFile_20220315161120.csv
-                          userlistName: UserListWithAccessToken_15Mar_2
+                          userlistFileName: FI00516_userList_20201208120224.csv
+                          userlistName: High Value Customers
                           userlistOperation: CREATE
-                          userlistDescription: create user list with valid access token
+                          userlistDescription: Premium segment users for the Q3 campaign
+                        fileErrorReport:
+                          reportAvailableUntil: '20201215120224'
+                          isReportAvailable: 'true'
+                          errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
+                GetUserListFileErrorReportUnavailableResponse:
+                  summary: GetUserListFileErrorReportUnavailableResponse
+                  description: >
+                    Example response for `viewName=fileErrorReport` when no
+                    error report is available.
+                  value:
+                    userLists:
+                      - fileMetadata:
+                          userlistFileName: FI00516_userList_20201208120224.csv
+                          userlistName: High Value Customers
+                          userlistOperation: CREATE
+                          userlistDescription: Premium segment users for the Q3 campaign
                         fileErrorReport:
                           message: Error Report will not available for this file
-                  description: Response for a viewName=fileErrorReport request
+                GetUserListFileErrorReportInProgressResponse:
+                  summary: GetUserListFileErrorReportInProgressResponse
+                  description: >
+                    Example response for `viewName=fileErrorReport` while the
+                    error report is still
+
+                    being created.
+                  value:
+                    userLists:
+                      - fileMetadata:
+                          userlistFileName: FI00516_userList_20201208120224.csv
+                          userlistName: High Value Customers
+                          userlistOperation: CREATE
+                          userlistDescription: Premium segment users for the Q3 campaign
+                        fileErrorReport:
+                          isReportAvailable: 'false'
+                          message: Error Report creation in progress.
         '400':
-          description: Bad request sent
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/AudienceError400'
+        '401':
+          $ref: '#/components/responses/AudienceError401'
         '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/AudienceError500'
       x-position: 1
-    post:
-      summary: Create User List Metadata
-      description: Metadata for the file uploaded through SFTP
-      operationId: createUserListMetadataV1
-      tags:
-        - Audience
-      parameters:
-        - $ref: '#/components/parameters/OAuthV2Authorization'
-        - $ref: '#/components/parameters/TransactionIdRequest'
-        - in: header
-          name: Content-Type
-          schema:
-            type: string
-          description: >-
-            The data format the client expects to receive in the response.
-            Currently the only supported value `application/json`.
-          example: application/json
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserListsDTO'
-            examples:
-              Request:
-                value:
-                  userLists:
-                    - fileMetadata:
-                        userlistFileName: FI04175_MetaData_20220315161127.csv
-                        userlistName: UserList15Mar
-                        userlistDescription: Either MemberId's or GUID's
-                        userlistOperation: CREATE
-      responses:
-        '200':
-          description: Successful response - Empty Response in body
-        '400':
-          description: Bad request sent
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      x-position: 2
   /mx/{mxPlatformResourcePath}:
     get:
       tags:
@@ -19961,8 +21098,7 @@ components:
                 typically used in OpenID
 
                 Connect flows.
-              example: >-
-                eyJ0eXAiOiJKV1QiLCJraWQiOiJpZFRva2VuUnNhS2V5IiwiYWxnIjoiUlMyNTYifQ.eyJzdWIiOiI2MGZkMzQyOTE4OTA0NWEzOGQwNTQyNzQ1YThjYTFkYiIsImlzcyI6Imh0dHBzOi8vd3d3LmRpZ2l0YWxpbnNpZ2h0LmNvbSIsImlhdCI6MTc1OTk0NzMxMSwiZXhwIjoxNzU5OTQ3NjExfQ.FL2gdU9DmL_6x6iKX6eDls6LQsBnfQxCyBTvUUMoOcnXvxL1HfzovBMGbTIQZ6Tk94VNkPKqNik0z8hLx2TftKSP2M0fLyTBMFjNfODuZ4oMMwfoACTVhPoFXERrUJQg68kP5bsBGzUVPnjywiTI_TAeo2KA
+              example: eyJ0eXAiOiJKV1QiLCJraWQiOiJpZFRva2VuUnNhS2V5IiwiYWxnIjoiUlMyNTYifQ.eyJzdWIiOiI2MGZkMzQyOTE4OTA0NWEzOGQwNTQyNzQ1YThjYTFkYiIsImlzcyI6Imh0dHBzOi8vd3d3LmRpZ2l0YWxpbnNpZ2h0LmNvbSIsImlhdCI6MTc1OTk0NzMxMSwiZXhwIjoxNzU5OTQ3NjExfQ.FL2gdU9DmL_6x6iKX6eDls6LQsBnfQxCyBTvUUMoOcnXvxL1HfzovBMGbTIQZ6Tk94VNkPKqNik0z8hLx2TftKSP2M0fLyTBMFjNfODuZ4oMMwfoACTVhPoFXERrUJQg68kP5bsBGzUVPnjywiTI_TAeo2KA
     RefreshTokenGrantResponseV2:
       description: >
         Response for the `refresh_token` grant. Includes a new access token and
@@ -22050,8 +23186,7 @@ components:
             readable form and can
 
             only be decrypted with the correct institution encryption key.
-          example: >-
-            S8k4+M2wahOEcGdwRNNY9e5ogm+UPyub2zA9gYK3CFXwGxKyPGZflK/YTWr9SL8rAQrj87LG7I+XtA6Ael3exTWT/UoSP9vWIZ9T8tJqIuV1r0+cydQZcy/Cw86q0JaL0RBuK5ukD7eWmULXpbSBZGz8d7A+fP6FoKr01o9RyDhdsJp+HTbeHd1dfEPbjGeq1s15oZoaq8FkhTf5EslTZDgez2iIr6/IlD76Tyhw4NKaDqkPHzdIJL7RmvM8UUT8+TVqk4lVfq8KhjAELWO3QwlfHFgPfL4DLR2tVKhFWcfIjbSd+IuA+694ibJmzeXW6PQJHxQqqNt0k4DcyIayXQ==
+          example: S8k4+M2wahOEcGdwRNNY9e5ogm+UPyub2zA9gYK3CFXwGxKyPGZflK/YTWr9SL8rAQrj87LG7I+XtA6Ael3exTWT/UoSP9vWIZ9T8tJqIuV1r0+cydQZcy/Cw86q0JaL0RBuK5ukD7eWmULXpbSBZGz8d7A+fP6FoKr01o9RyDhdsJp+HTbeHd1dfEPbjGeq1s15oZoaq8FkhTf5EslTZDgez2iIr6/IlD76Tyhw4NKaDqkPHzdIJL7RmvM8UUT8+TVqk4lVfq8KhjAELWO3QwlfHFgPfL4DLR2tVKhFWcfIjbSd+IuA+694ibJmzeXW6PQJHxQqqNt0k4DcyIayXQ==
         maskedId:
           type: string
           description: A masked version of the ID, showing only the last four characters.
@@ -22072,8 +23207,7 @@ components:
             - UNKNOWN
           example: SSN
       example:
-        id: >-
-          S8k4+M2wahOEcGdwRNNY9e5ogm+UPyub2zA9gYK3CFXwGxKyPGZflK/YTWr9SL8rAQrj87LG7I+XtA6Ael3exTWT/UoSP9vWIZ9T8tJqIuV1r0+cydQZcy/Cw86q0JaL0RBuK5ukD7eWmULXpbSBZGz8d7A+fP6FoKr01o9RyDhdsJp+HTbeHd1dfEPbjGeq1s15oZoaq8FkhTf5EslTZDgez2iIr6/IlD76Tyhw4NKaDqkPHzdIJL7RmvM8UUT8+TVqk4lVfq8KhjAELWO3QwlfHFgPfL4DLR2tVKhFWcfIjbSd+IuA+694ibJmzeXW6PQJHxQqqNt0k4DcyIayXQ==
+        id: S8k4+M2wahOEcGdwRNNY9e5ogm+UPyub2zA9gYK3CFXwGxKyPGZflK/YTWr9SL8rAQrj87LG7I+XtA6Ael3exTWT/UoSP9vWIZ9T8tJqIuV1r0+cydQZcy/Cw86q0JaL0RBuK5ukD7eWmULXpbSBZGz8d7A+fP6FoKr01o9RyDhdsJp+HTbeHd1dfEPbjGeq1s15oZoaq8FkhTf5EslTZDgez2iIr6/IlD76Tyhw4NKaDqkPHzdIJL7RmvM8UUT8+TVqk4lVfq8KhjAELWO3QwlfHFgPfL4DLR2tVKhFWcfIjbSd+IuA+694ibJmzeXW6PQJHxQqqNt0k4DcyIayXQ==
         maskedId: '*****6789'
         identificationDocumentType: SSN
     MapItem:
@@ -22145,8 +23279,7 @@ components:
           type: string
         insertDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
         insertUser:
           type: string
@@ -22161,8 +23294,7 @@ components:
           type: string
         updateDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
         updateUser:
           type: string
@@ -22195,13 +23327,11 @@ components:
           $ref: '#/components/schemas/FICustomerId'
         lastMobileLoginDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
         lastSRTDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
         memberHoldDate:
           type: string
@@ -22272,8 +23402,7 @@ components:
           example: 2011-12-31-08:00
         lastLoginDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
         service:
           type: string
@@ -22433,8 +23562,7 @@ components:
           type: string
         updateDateTime:
           type: string
-          pattern: >-
-            ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$
           example: '2025-12-15T04:03:30-08:00'
     ProductAppUserInfos:
       type: object
@@ -28103,8 +29231,7 @@ components:
             next page of results.
 
             Pass this value unchanged to continue a paginated query.
-          example: >-
-            MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
+          example: MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
       example:
         startTime: '2026-03-27T00:00:00.000Z'
         endTime: '2026-04-27T00:00:00.000Z'
@@ -28135,8 +29262,7 @@ components:
             - attributeId: source
               criteria: notEqual
               value: AndroidBizBankingApp
-        nextPageToken: >-
-          MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
+        nextPageToken: MDAwMTZ8OTIyMzM3MDI1OTU0NDY2NjIzMXxhNGRmZmUxMy00MjVjLTExZjEtOGI0MS04MjVjZGQxMzg0ZmI
     AdditionalFilters:
       type: object
       description: >
@@ -28282,8 +29408,7 @@ components:
             Omitted when no
 
             further pages exist.
-          example: >-
-            MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
+          example: MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
         count:
           type: integer
           description: Number of activity records returned in this response.
@@ -28435,8 +29560,7 @@ components:
               reqctx_sessionid: db1174dac62011eeafee42010a31a08f
               reqctx_homeid: '00016'
       example:
-        nextPageToken: >-
-          MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
+        nextPageToken: MDAwMTZ8OTIyMzM3MDI1OTUyMTk3NjkxN3w3OGMyYTdjMC00MjkxLTExZjEtYTkyZC00Mjk4NzNmY2Y2OWI
         count: 3
         bankingActivities:
           - reqctx_canonicalid: '00016'
@@ -28580,8 +29704,7 @@ components:
             reqctx_useragent: Apache-HttpClient/5.4.4 (Java/17.0.4.1)
             eventtype: Audit
             reqctx_region: qa
-            reqctx_requesturi: >-
-              /mais/v1/fis/00016/fiCustomers/c1d214fd101711ea92b6005056a0456e/events
+            reqctx_requesturi: /mais/v1/fis/00016/fiCustomers/c1d214fd101711ea92b6005056a0456e/events
             reqctx_onbehalfof: '00016'
             reqctx_sessionid: '0'
             reqctx_homeid: '00016'
@@ -30964,10 +32087,8 @@ components:
         **IntermediaryBankDetailsIntlWireForeignIntermediary** when it is
         foreign (name and SWIFT required).
       oneOf:
-        - $ref: >-
-            #/components/schemas/IntermediaryBankDetailsIntlWireDomesticIntermediary
-        - $ref: >-
-            #/components/schemas/IntermediaryBankDetailsIntlWireForeignIntermediary
+        - $ref: '#/components/schemas/IntermediaryBankDetailsIntlWireDomesticIntermediary'
+        - $ref: '#/components/schemas/IntermediaryBankDetailsIntlWireForeignIntermediary'
     WirePayment:
       type: object
       description: >-
@@ -31751,6 +32872,966 @@ components:
         - ZMK
         - ZRZ
         - ZWD
+    ErrorResponse1:
+      type: object
+      description: >
+        Standard error object containing an application-specific error code and
+        a descriptive message
+
+        explaining the issue.
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Application-specific error code.
+          example: BAD_REQUEST
+        message:
+          type: string
+          description: Detailed description of the error.
+          example: Malformed JSON or missing required request fields.
+      example:
+        code: BAD_REQUEST
+        message: Malformed JSON or missing required request fields.
+    PaymentGatewayIsoExternalStatus:
+      type: string
+      description: >
+        ISO 20022 external status code for group or transaction status on
+        initiation responses
+
+        (pacs.002-style), mapped from the hub canonical status by
+        `dbk-mm-payment-gatewayservice`.
+      enum:
+        - ACTC
+        - ACSP
+        - ACSC
+        - RJCT
+      example: ACTC
+    PaymentGatewayIsoTransactionStatus:
+      type: string
+      description: >
+        ISO 20022 transaction status reported on payment status updates
+        (secondary to `statusCode`).
+      enum:
+        - ACTC
+        - ACSP
+        - ACSC
+        - ACCC
+        - RJCT
+        - PDNG
+        - ACWC
+      example: ACSP
+    PaymentGatewayHubStatusCode:
+      type: string
+      description: Canonical PaymentHub status code on status update events.
+      enum:
+        - RECEIVED
+        - PENDING_REVIEW
+        - APPROVED
+        - SCHEDULED
+        - SUBMITTED
+        - PROCESSING
+        - SETTLED
+        - RETURNED
+        - REJECTED
+        - CANCELLED
+        - FAILED
+      example: PROCESSING
+    PaymentGatewayCanonicalStatusCode:
+      type: string
+      description: >-
+        Canonical PaymentHub status label on initiation, retrieve, and cancel
+        responses.
+      enum:
+        - RECEIVED
+        - PENDING_REVIEW
+        - APPROVED
+        - SCHEDULED
+        - SUBMITTED
+        - PROCESSING
+        - SETTLED
+        - RETURNED
+        - REJECTED
+        - CANCELLED
+        - FAILED
+      example: SCHEDULED
+    PaymentGatewayPaymentMethod:
+      type: object
+      description: Payment rail selection; `proprietary` identifies the Candescent rail.
+      required:
+        - proprietary
+      properties:
+        code:
+          type: string
+          nullable: true
+          description: >
+            Optional ISO 20022 external payment method code when the hub
+            supplies one (for example
+
+            `TRF` for credit transfer). Often omitted when `proprietary` alone
+            identifies the rail.
+          example: string
+        proprietary:
+          type: string
+          description: Proprietary Candescent payment rail code.
+          enum:
+            - ACH
+            - INSTANT-PAY
+            - DOM-WIRE
+            - INT-WIRE
+            - TRANSFER
+            - BILL-PAY
+          example: ACH
+      example:
+        proprietary: ACH
+    PaymentGatewayGroupHeader:
+      type: object
+      description: ISO 20022 group header for the payment message.
+      required:
+        - messageId
+        - creationDateTime
+        - numberOfTransactions
+      properties:
+        messageId:
+          type: string
+          description: Unique message identifier for the initiation request.
+          example: string
+        creationDateTime:
+          type: string
+          format: date-time
+          description: Timestamp when the message was created.
+          example: '2026-01-01T00:00:00Z'
+        numberOfTransactions:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: >-
+            Number of transactions included in the message (up to 100 in the
+            current release).
+          example: 1
+      example:
+        messageId: MSG-20261015-00042
+        creationDateTime: '2026-10-15T14:30:00Z'
+        numberOfTransactions: 1
+    PaymentGatewayPartyAccount:
+      type: object
+      description: Account identification for a debtor or creditor party.
+      properties:
+        identificationType:
+          type: string
+          description: Account identification scheme.
+          example: string
+        identification:
+          type: string
+          description: Account identifier value.
+          example: string
+        accountType:
+          type: string
+          description: Account type qualifier from the hub model.
+          example: string
+      required: []
+      example: {}
+    PaymentGatewayParty:
+      type: object
+      description: Debtor or creditor party on a payment instruction.
+      properties:
+        name:
+          type: string
+          description: Party name.
+          example: string
+        partyType:
+          type: string
+          description: Party type (for example BUSINESS or INDIVIDUAL).
+          example: string
+        account:
+          $ref: '#/components/schemas/PaymentGatewayPartyAccount'
+      required: []
+      example: {}
+    PaymentGatewayPaymentServiceAgent:
+      type: object
+      description: >-
+        ISO 20022 DebtorAgent/CreditorAgent
+        (BranchAndFinancialInstitutionIdentification) — identifies the debtor’s
+        or creditor’s financial institution agent.
+      properties:
+        financialInstitutionId:
+          type: object
+          description: >-
+            Financial institution identifier (BIC and/or clearing-system member
+            id).
+          properties:
+            bicfi:
+              type: string
+              description: BICFI (ISO 9362) when the rail uses SWIFT/BIC.
+              example: CHASUS33
+            clearingSystemMemberIdentification:
+              type: object
+              description: >-
+                National clearing-system routing when used instead of or with
+                BIC.
+              properties:
+                clearingSystemId:
+                  type: string
+                  description: Clearing system code (for example USABA).
+                  example: USABA
+                memberId:
+                  type: string
+                  description: Member id in that clearing system (for example ABA routing).
+                  example: '021000021'
+              required: []
+              example: {}
+          required: []
+          example: {}
+        branchCode:
+          type: string
+          description: Optional branch identification when required by the hub.
+          example: '0001'
+        name:
+          type: string
+          description: >-
+            Agent financial institution name when supplied for display or
+            validation.
+          example: JPMorgan Chase Bank NA
+      required: []
+      example: {}
+    PaymentGatewayIntermediaryBank:
+      type: object
+      description: >-
+        Intermediary financial institution between ordering and beneficiary
+        institutions (typical for international wires). Rail rules determine
+        which fields apply.
+      properties:
+        bicfi:
+          type: string
+          description: Intermediary BICFI when identified by SWIFT/BIC.
+          example: BOFAUS3N
+        name:
+          type: string
+          description: Intermediary institution name.
+          example: Bank of America NA
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code when present.
+          example: US
+        routingNumber:
+          type: string
+          description: >-
+            Domestic routing or national bank id when the intermediary is
+            domestic.
+          example: '026009593'
+      required: []
+      example: {}
+    PaymentGatewayMandateInformation:
+      type: object
+      description: >-
+        Mandate-related data (ISO 20022 MandateRelatedInformation) for
+        direct-debit or scheme-mandated rails when the hub requires it.
+      properties:
+        mandateId:
+          type: string
+          description: Unique mandate reference agreed between creditor and debtor.
+          example: MND-2026-ACME-000884
+        signatureDate:
+          type: string
+          format: date
+          description: Date the mandate was signed or became effective.
+          example: '2026-01-05'
+        electronicSignatureIndicator:
+          type: boolean
+          description: True when the mandate was signed electronically.
+          example: false
+        creditorSchemeIdentification:
+          type: object
+          description: Creditor scheme identifier when mandated by the payment scheme.
+          properties:
+            schemeName:
+              type: string
+              example: SEPA
+            creditorSchemeId:
+              type: string
+              example: DE98ZZZ09999999999
+          required: []
+          example: {}
+      required: []
+      example: {}
+    PaymentGatewayTransactionInstruction:
+      type: object
+      description: Payment instruction; rail-specific fields may apply beyond this outline.
+      properties:
+        paymentIdentification:
+          type: object
+          description: ISO 20022 payment identification references on the instruction.
+          properties:
+            instructionId:
+              type: string
+              description: Instruction identifier.
+              example: string
+            endToEndId:
+              type: string
+              description: End-to-end identifier.
+              example: string
+            transactionId:
+              type: string
+              description: Transaction identifier.
+              example: string
+          required: []
+          example: {}
+        amount:
+          type: object
+          description: Instructed amount.
+          properties:
+            value:
+              type: string
+              description: Amount as a decimal string.
+              example: string
+            currency:
+              type: string
+              description: ISO 4217 currency code.
+              example: string
+            type:
+              type: string
+              description: Amount type qualifier.
+              example: string
+          required: []
+          example: {}
+        requestedSettlementDate:
+          type: string
+          format: date
+          description: Requested settlement date.
+          example: '2026-01-01'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentGatewayPaymentMethod'
+        purpose:
+          type: object
+          description: Payment purpose.
+          properties:
+            code:
+              type: string
+              description: Purpose code.
+              example: string
+            description:
+              type: string
+              description: Purpose description.
+              example: string
+          required: []
+          example: {}
+        debtor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        creditor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        debtorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
+        creditorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
+        ultimateDebtor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        ultimateCreditor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        intermediaryBank:
+          $ref: '#/components/schemas/PaymentGatewayIntermediaryBank'
+        mandateInformation:
+          $ref: '#/components/schemas/PaymentGatewayMandateInformation'
+        remittanceInformation:
+          type: object
+          description: Remittance details.
+          properties:
+            unstructured:
+              type: string
+              description: Unstructured remittance text.
+              example: string
+          required: []
+          example: {}
+      required: []
+      example: {}
+    PaymentGatewayPaymentRequest:
+      type: object
+      description: >-
+        ISO 20022-modelled payment initiation body for
+        dbk-mm-payment-gatewayservice.
+      required:
+        - paymentDirection
+        - groupHeader
+        - transactions
+      properties:
+        userId:
+          type: string
+          description: Optional end-user or operator identifier for audit.
+          example: string
+        paymentDirection:
+          type: string
+          description: Payment direction for the instruction group.
+          enum:
+            - SEND
+            - COLLECT
+          example: SEND
+        groupHeader:
+          $ref: '#/components/schemas/PaymentGatewayGroupHeader'
+        transactions:
+          type: array
+          description: >-
+            Payment instructions; up to 100 transactions per request in the
+            current release.
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PaymentGatewayTransactionInstruction'
+          example:
+            - paymentIdentification:
+                endToEndId: E2E-INVOICE-88412
+              amount:
+                value: '1500.00'
+                currency: USD
+                type: DEFAULT
+              paymentMethod:
+                proprietary: INT-WIRE
+              debtor:
+                name: Acme Corp
+                partyType: BUSINESS
+              creditor:
+                name: Global Supplies Ltd
+                partyType: BUSINESS
+      example:
+        userId: USR-88210
+        paymentDirection: SEND
+        groupHeader:
+          messageId: MSG-20261015-00042
+          creationDateTime: '2026-10-15T14:30:00Z'
+          numberOfTransactions: 1
+        transactions:
+          - paymentIdentification:
+              endToEndId: E2E-INVOICE-88412
+            amount:
+              value: '1500.00'
+              currency: USD
+              type: DEFAULT
+            paymentMethod:
+              proprietary: INT-WIRE
+            debtor:
+              name: Acme Corp
+              partyType: BUSINESS
+            creditor:
+              name: Global Supplies Ltd
+              partyType: BUSINESS
+    PaymentGatewayPaymentResponse:
+      type: object
+      description: >-
+        pacs.002-style acknowledgement returned when payment initiation is
+        accepted.
+      required:
+        - paymentDirection
+        - originalGroupInformationAndStatus
+        - transactionInformationAndStatus
+      properties:
+        userId:
+          type: string
+          description: >-
+            End-user or operator identifier echoed from the request when
+            provided.
+          example: USR-88210
+        paymentDirection:
+          type: string
+          description: Payment direction for the instruction group.
+          enum:
+            - SEND
+            - COLLECT
+          example: SEND
+        originalGroupInformationAndStatus:
+          type: object
+          description: Group-level status from the payment hub.
+          required: []
+          properties:
+            originalMessageId:
+              type: string
+              description: Message identifier from the initiation request.
+              example: MSG-20261015-00042
+            originalNumberOfTransactions:
+              type: integer
+              description: Number of transactions in the original message.
+              example: 1
+            groupStatus:
+              $ref: '#/components/schemas/PaymentGatewayIsoExternalStatus'
+            groupStatusCode:
+              $ref: '#/components/schemas/PaymentGatewayCanonicalStatusCode'
+          example:
+            originalMessageId: MSG-20261015-00042
+            originalNumberOfTransactions: 1
+            groupStatus: ACTC
+            groupStatusCode: SCHEDULED
+        transactionInformationAndStatus:
+          type: array
+          description: Per-transaction status including canonical paymentId.
+          items:
+            type: object
+            description: Transaction-level status details.
+            required: []
+            properties:
+              originalEndToEndId:
+                type: string
+                description: End-to-end identifier from the initiation request.
+                example: E2E-INVOICE-88412
+              paymentId:
+                type: string
+                description: PaymentHub canonical payment identifier.
+                example: PMT-9F3A2B1C
+              statusCode:
+                $ref: '#/components/schemas/PaymentGatewayCanonicalStatusCode'
+              transactionStatus:
+                $ref: '#/components/schemas/PaymentGatewayIsoExternalStatus'
+              statusReasonInformation:
+                type: object
+                description: Optional ISO status reason structure.
+                required: []
+                additionalProperties: true
+                example: {}
+            example:
+              originalEndToEndId: E2E-INVOICE-88412
+              paymentId: PMT-9F3A2B1C
+              statusCode: SCHEDULED
+              transactionStatus: ACTC
+          example:
+            - originalEndToEndId: E2E-INVOICE-88412
+              paymentId: PMT-9F3A2B1C
+              statusCode: SCHEDULED
+              transactionStatus: ACTC
+      example:
+        paymentDirection: SEND
+        originalGroupInformationAndStatus:
+          originalMessageId: MSG-20261015-00042
+          originalNumberOfTransactions: 1
+          groupStatus: ACTC
+          groupStatusCode: SCHEDULED
+        transactionInformationAndStatus:
+          - originalEndToEndId: E2E-INVOICE-88412
+            paymentId: PMT-9F3A2B1C
+            statusCode: SCHEDULED
+            transactionStatus: ACTC
+    PaymentGatewayPaymentDetail:
+      type: object
+      description: >
+        Full payment detail for one PaymentHub payment (ISO 20022-modelled v2.2
+        shape). Additional
+
+        hub and rail fields may appear as PaymentHub evolves.
+      required:
+        - paymentId
+        - paymentDirection
+        - statusCode
+      properties:
+        paymentId:
+          type: string
+          description: PaymentHub canonical payment identifier.
+          example: PMT-9F3A2B1C
+        userId:
+          type: string
+          description: End-user or operator identifier when present on the payment.
+          example: USR-88210
+        paymentDirection:
+          type: string
+          description: Payment direction for the payment instruction.
+          enum:
+            - SEND
+            - COLLECT
+          example: SEND
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentGatewayPaymentMethod'
+        originalMessageId:
+          type: string
+          description: Message identifier from the original initiation request.
+          example: MSG-20261015-00042
+        originalEndToEndId:
+          type: string
+          description: End-to-end identifier from the original initiation request.
+          example: E2E-VENDOR-4471
+        paymentIdentification:
+          type: object
+          description: >-
+            ISO 20022 payment identification references echoed from the
+            instruction.
+          properties:
+            instructionId:
+              type: string
+              description: Instruction identifier.
+              example: string
+            endToEndId:
+              type: string
+              description: End-to-end identifier.
+              example: string
+            transactionId:
+              type: string
+              description: Transaction identifier.
+              example: string
+          required: []
+          example: {}
+        debtor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        creditor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        debtorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
+        creditorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
+        ultimateDebtor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        ultimateCreditor:
+          $ref: '#/components/schemas/PaymentGatewayParty'
+        intermediaryBank:
+          $ref: '#/components/schemas/PaymentGatewayIntermediaryBank'
+        mandateInformation:
+          $ref: '#/components/schemas/PaymentGatewayMandateInformation'
+        statusCode:
+          $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
+        transactionStatus:
+          $ref: '#/components/schemas/PaymentGatewayIsoTransactionStatus'
+        amount:
+          type: object
+          description: Instructed amount.
+          required:
+            - value
+            - currency
+            - type
+          properties:
+            value:
+              type: string
+              description: Amount value as a decimal string.
+              example: '1500.00'
+            currency:
+              type: string
+              description: ISO 4217 currency code.
+              example: USD
+            type:
+              type: string
+              description: Amount type qualifier from the hub model.
+              example: DEFAULT
+          example:
+            value: '1500.00'
+            currency: USD
+            type: DEFAULT
+      example:
+        paymentId: PMT-9F3A2B1C
+        userId: USR-88210
+        paymentDirection: SEND
+        paymentMethod:
+          proprietary: INT-WIRE
+        originalMessageId: MSG-20261015-00042
+        originalEndToEndId: E2E-VENDOR-4471
+        paymentIdentification:
+          instructionId: INS-2026-VND-4471
+          endToEndId: E2E-VENDOR-4471
+        debtor:
+          name: Acme Corp
+          partyType: BUSINESS
+          account:
+            identificationType: USABA
+            identification: '0210000215555555'
+        creditor:
+          name: Global Supplies Ltd
+          partyType: BUSINESS
+          account:
+            identificationType: SWIFT
+            identification: GB29NWBK60161331926819
+        debtorAgent:
+          financialInstitutionId:
+            bicfi: CHASUS33
+          name: JPMorgan Chase Bank NA
+        creditorAgent:
+          financialInstitutionId:
+            bicfi: NWBKGB2L
+          name: NatWest Bank plc
+        ultimateDebtor:
+          name: Acme Holding LLC
+          partyType: BUSINESS
+        ultimateCreditor:
+          name: Global Supplies Treasury BV
+          partyType: BUSINESS
+        intermediaryBank:
+          bicfi: BOFAUS3N
+          name: Bank of America NA
+          country: US
+        mandateInformation:
+          mandateId: MND-2026-ACME-000884
+          signatureDate: '2026-01-05'
+        amount:
+          value: '1500.00'
+          currency: USD
+          type: DEFAULT
+        statusCode: SETTLED
+        transactionStatus: ACSC
+    PaymentGatewayBatchGetRequest:
+      type: object
+      description: Explicit list of payment ids to retrieve (safe read; 1 to 25 ids).
+      required:
+        - paymentIds
+      properties:
+        paymentIds:
+          type: array
+          minItems: 1
+          maxItems: 25
+          description: PaymentHub payment identifiers to fetch.
+          items:
+            type: string
+            minLength: 1
+            description: PaymentHub payment identifier to retrieve.
+            example: string
+          example:
+            - string
+      example:
+        paymentIds:
+          - string
+    PaymentGatewayBatchGetResponse:
+      type: object
+      description: Batch read result with resolved detail and unresolved ids.
+      required:
+        - data
+        - notFound
+      properties:
+        data:
+          type: array
+          description: >-
+            Full detail for each resolved payment (same shape as retrieve
+            payment).
+          items:
+            $ref: '#/components/schemas/PaymentGatewayPaymentDetail'
+          example:
+            - paymentId: PMT-9F3A2B1C
+              userId: USR-88210
+              paymentDirection: SEND
+              paymentMethod:
+                proprietary: INT-WIRE
+              originalEndToEndId: E2E-VENDOR-4471
+              debtor:
+                name: Acme Corp
+                partyType: BUSINESS
+              creditor:
+                name: Global Supplies Ltd
+                partyType: BUSINESS
+              amount:
+                value: '1500.00'
+                currency: USD
+                type: DEFAULT
+              statusCode: SETTLED
+              transactionStatus: ACSC
+        notFound:
+          type: array
+          description: Requested ids that were not found or belong to another institution.
+          items:
+            type: string
+            description: Payment id that could not be resolved for the caller institution.
+            example: PMT-FFFFFFFF
+          example: []
+      example:
+        data:
+          - paymentId: PMT-9F3A2B1C
+            userId: USR-88210
+            paymentDirection: SEND
+            paymentMethod:
+              proprietary: INT-WIRE
+            originalEndToEndId: E2E-VENDOR-4471
+            debtor:
+              name: Acme Corp
+              partyType: BUSINESS
+            creditor:
+              name: Global Supplies Ltd
+              partyType: BUSINESS
+            amount:
+              value: '1500.00'
+              currency: USD
+              type: DEFAULT
+            statusCode: SETTLED
+            transactionStatus: ACSC
+        notFound: []
+    PaymentGatewayCancelRequest:
+      type: object
+      required: []
+      description: >
+        Optional cancellation context. An empty object `{}` is valid when no
+        reason is supplied.
+      properties:
+        reason:
+          type: string
+          description: Human-readable cancel reason for audit.
+          example: string
+      additionalProperties: false
+      example: {}
+    PaymentGatewayCancelResponse:
+      type: object
+      description: Acknowledgement that a cancel request was accepted for processing.
+      required:
+        - paymentId
+        - statusCode
+        - submittedAt
+      properties:
+        paymentId:
+          type: string
+          description: PaymentHub canonical payment identifier.
+          example: PMT-9F3A2B1C
+        statusCode:
+          type: string
+          description: Hub acknowledgement for cancel submission.
+          enum:
+            - SUBMITTED
+          example: SUBMITTED
+        submittedAt:
+          type: string
+          format: date-time
+          description: Timestamp when the cancel request was accepted.
+          example: '2026-06-29T14:05:00Z'
+      example:
+        paymentId: PMT-9F3A2B1C
+        statusCode: SUBMITTED
+        submittedAt: '2026-06-29T14:05:00Z'
+    PaymentGatewayPaymentStatusRequest:
+      type: object
+      description: CloudEvents 1.0 envelope reporting a payment status transition.
+      required:
+        - attributes
+        - data
+      properties:
+        attributes:
+          type: object
+          description: CloudEvents metadata attributes.
+          required:
+            - specversion
+            - id
+            - source
+            - time
+            - idempotencykey
+          properties:
+            specversion:
+              type: string
+              description: CloudEvents specification version.
+              enum:
+                - '1.0'
+              example: '1.0'
+            id:
+              type: string
+              description: Unique event identifier.
+              example: string
+            source:
+              type: string
+              description: Event source URI or partner integration path.
+              example: string
+            time:
+              type: string
+              format: date-time
+              description: Event timestamp in ISO-8601 format.
+              example: '2026-01-01T00:00:00Z'
+            idempotencykey:
+              type: string
+              description: Idempotency key for the status event.
+              example: string
+            dataschema:
+              type: string
+              format: uri
+              description: Optional URI of the JSON schema for the data payload.
+              example: https://example.com/schema.json
+          example:
+            specversion: '1.0'
+            id: string
+            source: string
+            time: '2026-01-01T00:00:00Z'
+            idempotencykey: string
+        data:
+          type: object
+          description: Payment status payload.
+          required:
+            - paymentId
+            - paymentDirection
+            - paymentMethod
+            - statusCode
+            - transactionStatus
+          properties:
+            paymentId:
+              type: string
+              description: PaymentHub canonical payment identifier.
+              example: string
+            paymentDirection:
+              type: string
+              description: Payment direction for the status update.
+              enum:
+                - SEND
+                - COLLECT
+              example: SEND
+            paymentMethod:
+              $ref: '#/components/schemas/PaymentGatewayPaymentMethod'
+            originalEndToEndId:
+              type: string
+              description: Optional end-to-end identifier from initiation.
+              example: string
+            statusCode:
+              $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
+            subStatus:
+              type: string
+              description: >
+                Optional free-text qualifier of `statusCode` from the processor
+                or partner (not a
+
+                closed code list). Examples include `in_process` or
+                vendor-specific labels.
+              example: string
+            transactionStatus:
+              $ref: '#/components/schemas/PaymentGatewayIsoTransactionStatus'
+            additionalFields:
+              type: object
+              description: Partner-specific status fields.
+              required: []
+              additionalProperties: true
+              example: {}
+          example:
+            paymentId: string
+            paymentDirection: SEND
+            paymentMethod:
+              proprietary: ACH
+            statusCode: PROCESSING
+            transactionStatus: ACTC
+      example:
+        attributes:
+          specversion: '1.0'
+          id: string
+          source: string
+          time: '2026-01-01T00:00:00Z'
+          idempotencykey: string
+        data:
+          paymentId: string
+          paymentDirection: SEND
+          paymentMethod:
+            proprietary: ACH
+          statusCode: PROCESSING
+          transactionStatus: ACTC
+    PaymentGatewayPaymentStatusResponse:
+      type: object
+      description: Acknowledgement returned when a payment status update is accepted.
+      required:
+        - ceId
+        - paymentId
+        - received
+        - statusCode
+        - message
+      properties:
+        ceId:
+          type: string
+          description: CloudEvents id echoed from attributes.id when accepted.
+          example: EVT-C8F2D3A0
+        paymentId:
+          type: string
+          description: PaymentHub canonical payment identifier.
+          example: PMT-9F3A2B1C
+        received:
+          type: boolean
+          description: True when the status update was accepted.
+          example: true
+        statusCode:
+          $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
+        message:
+          type: string
+          description: Human-readable acknowledgement message.
+          example: Successfully posted payment status
+      example:
+        ceId: EVT-C8F2D3A0
+        paymentId: PMT-9F3A2B1C
+        received: true
+        statusCode: PROCESSING
+        message: Successfully posted payment status
     AlertTemplateResource:
       type: object
       properties:
@@ -33250,20 +35331,15 @@ components:
       example:
         links:
           - rel: first
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
           - rel: prev
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=0&size=10&sort=groupName,asc
           - rel: self
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
           - rel: next
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=2&size=10&sort=groupName,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=2&size=10&sort=groupName,asc
           - rel: last
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=14&size=10&sort=groupName,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=14&size=10&sort=groupName,asc
         content:
           - groupId: 6dec7bda-e26c-411e-bea0-3b274bb7e5cc
             groupName: AIC_AUTOMATION_USERS_GRP
@@ -33340,12 +35416,10 @@ components:
         href:
           type: string
           description: URL for the linked resource.
-          example: >-
-            https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
+          example: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
       example:
         rel: self
-        href: >-
-          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
+        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/groups?page=1&size=10&sort=groupName,asc
     GroupsWithParticipantsCount:
       type: object
       description: >-
@@ -33607,17 +35681,13 @@ components:
       example:
         links:
           - rel: first
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
           - rel: self
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
           - rel: next
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=1&size=5
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=1&size=5
           - rel: last
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=155&size=5
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=155&size=5
         content:
           - jobId: 3096cc3e-9071-493e-8b49-86550f44b832
             groupId: 1b5e6f38-aa96-4add-a2d7-abdc6499a75a
@@ -33635,8 +35705,7 @@ components:
             lastUpdatedDateTime: '2026-04-27T10:41:07.124Z'
             links:
               - rel: self
-                href: >-
-                  https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/3096cc3e-9071-493e-8b49-86550f44b832
+                href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/3096cc3e-9071-493e-8b49-86550f44b832
           - jobId: 159042b2-c894-465f-892d-5ad045de0e21
             groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
             groupName: '1025'
@@ -33653,8 +35722,7 @@ components:
             lastUpdatedDateTime: '2026-04-16T15:14:58.658Z'
             links:
               - rel: self
-                href: >-
-                  https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/159042b2-c894-465f-892d-5ad045de0e21
+                href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/159042b2-c894-465f-892d-5ad045de0e21
           - jobId: d68395cc-fa02-477f-90b9-e80597eda0a8
             groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
             groupName: '1025'
@@ -33671,8 +35739,7 @@ components:
             lastUpdatedDateTime: '2026-05-09T12:01:02.715Z'
             links:
               - rel: self
-                href: >-
-                  https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/d68395cc-fa02-477f-90b9-e80597eda0a8
+                href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/d68395cc-fa02-477f-90b9-e80597eda0a8
           - jobId: 270c36ce-af42-426e-8559-02ed1e36a417
             groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
             groupName: '1025'
@@ -33689,8 +35756,7 @@ components:
             lastUpdatedDateTime: '2026-08-10T23:59:33.186Z'
             links:
               - rel: self
-                href: >-
-                  https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/270c36ce-af42-426e-8559-02ed1e36a417
+                href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/270c36ce-af42-426e-8559-02ed1e36a417
           - jobId: 0b0ed578-4a9a-4392-a72a-5504ec76fa10
             groupId: e494d796-9263-4dfd-9c69-3cd964bf27f6
             groupName: '1025'
@@ -33707,8 +35773,7 @@ components:
             lastUpdatedDateTime: '2026-04-15T08:42:26.828Z'
             links:
               - rel: self
-                href: >-
-                  https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/0b0ed578-4a9a-4392-a72a-5504ec76fa10
+                href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/0b0ed578-4a9a-4392-a72a-5504ec76fa10
         page:
           size: 5
           totalElements: 779
@@ -33905,8 +35970,7 @@ components:
       example:
         links:
           - rel: self
-            href: >-
-              https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/a336c6bb-ef56-49f4-927a-69a332b35436/errors?page=0&size=20&sort=lineNbr,asc
+            href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs/a336c6bb-ef56-49f4-927a-69a332b35436/errors?page=0&size=20&sort=lineNbr,asc
         content:
           - lineNbr: 2
             errorMsg: >-
@@ -33970,12 +36034,10 @@ components:
         href:
           type: string
           description: URL for the linked resource.
-          example: >-
-            https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+          example: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
       example:
         rel: self
-        href: >-
-          https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
+        href: https://gateway-dev-x.dev.ext.dracobank.com/digitalbanking/groups/v3/jobs?page=0&size=5
     Page1:
       type: object
       description: Pagination metadata for list responses.
@@ -34010,133 +36072,538 @@ components:
         totalElements: 779
         totalPages: 156
         number: 0
-    UploadResponse:
+    UserListJobRequest:
       type: object
-      properties:
-        jobId:
-          type: string
-      example:
-        jobId: 66cad6ce-97de-4c88-a3c4-8be46837809d
-    Error4:
-      type: object
-      properties:
-        userMessage:
-          type: string
-      example:
-        userMessage: User list can't be empty
-    UserList:
+      description: Request payload for creating a user list upload job.
       required:
         - name
         - users
-      type: object
       properties:
         name:
           type: string
+          description: >
+            User list name displayed in Promotions Suite. Supports letters,
+            numbers, spaces,
+
+            underscores, and hyphens.
+          maxLength: 50
+          pattern: ^[a-zA-Z0-9 _-]+$
+          example: High Value Customers
+        description:
+          type: string
+          description: >
+            Optional user list description. Supports letters, numbers, spaces,
+            underscores, and
+
+            hyphens. Defaults to `Originally uploaded on {timestamp}` when
+            omitted or blank.
+          maxLength: 200
+          pattern: ^[a-zA-Z0-9 _-]*$
+          example: Premium segment users for the Q3 campaign
         users:
           type: array
+          description: Member IDs to include in the user list. At least one ID is required.
+          minItems: 1
           items:
             type: string
+            description: Member ID to include in the user list.
+            example: '123456'
+          example:
+            - '123456'
+            - '11223355'
+            - '9876543'
       example:
-        name: My new user list
+        name: High Value Customers
+        description: Premium segment users for the Q3 campaign
         users:
-          - some_member_id
-          - another_member_id
-    JobUploadStatus:
+          - '123456'
+          - '11223355'
+          - '9876543'
+    UserListJobResponse:
       type: object
+      description: >
+        Response returned when a user list upload job is accepted. Use `jobId`
+        to retrieve job status
+
+        and upload progress.
+      required:
+        - jobId
       properties:
         jobId:
           type: string
+          description: Unique identifier of the user list upload job.
+          example: '21583128690857299'
+      example:
+        jobId: '21583128690857299'
+    UserListJobStatus:
+      type: object
+      description: >
+        Status of a user list upload job, including list metadata, member
+        counts, and the current
+
+        processing state.
+      required:
+        - jobId
+        - listName
+        - fiId
+        - memberIdsCount
+        - validMemberIdsCount
+        - status
+        - startTimestamp
+      properties:
+        jobId:
+          type: string
+          description: Unique identifier of the user list upload job.
+          example: '21583128690857299'
         listName:
           type: string
+          description: User list name.
+          example: test_upload_promotions
         fiId:
           type: string
+          description: Identifier of the financial institution.
+          example: '00016'
         memberIdsCount:
           type: integer
+          description: >
+            Total number of submitted member IDs. Remains `0` until the job
+            reports a count.
+          format: int32
+          example: 0
         validMemberIdsCount:
           type: integer
+          description: >-
+            Number of valid member IDs. Remains `0` until the `Converting` state
+            completes.
+          format: int32
+          example: 0
         status:
-          type: object
-          properties:
-            code:
-              type: string
-            failedUsers:
-              type: array
-              items:
-                type: string
-            uploadedUsers:
-              type: integer
-            message:
-              type: string
+          $ref: '#/components/schemas/UserListJobStatusDetails'
+        startTimestamp:
+          type: string
+          description: Date and time when the job started, in ISO 8601 format.
+          format: date-time
+          example: '2026-08-27T13:13:20.839Z'
       example:
-        jobId: 66cad6ce-97de-4c88-a3c4-8be46837809d
-        listName: My user list
-        fiId: '01234'
-        memberIdsCount: 50000
-        validMemberIdsCount: 49750
+        jobId: '21583128690857299'
+        listName: test_upload_promotions
+        fiId: '00016'
+        memberIdsCount: 0
+        validMemberIdsCount: 0
         status:
-          code: Completed
+          code: Committing
           failedUsers: []
-          uploadedUsers: 50000
+          uploadedUsers: 0
           message: ''
-    FileMetadata:
+        startTimestamp: '2026-08-27T13:13:20.839Z'
+    UserListJobStatusDetails:
+      type: object
+      description: |
+        Current processing state of the user list upload job.
+        - `Converting`: Member IDs are being validated.
+        - `Committing`: The user list is being created or updated.
+        - `Uploading`: Users are being added to the list.
+        - `Completed`: The upload completed successfully.
+        - `Failed`: The upload failed. See `message` for details.
       required:
-        - userlistFileName
-        - userlistName
-        - userlistOperation
-      type: object
+        - code
+        - failedUsers
+        - uploadedUsers
+        - message
       properties:
-        userlistFileName:
+        code:
           type: string
-        userlistName:
+          description: Current job state.
+          enum:
+            - Converting
+            - Committing
+            - Uploading
+            - Completed
+            - Failed
+          example: Completed
+        failedUsers:
+          type: array
+          description: >
+            Member IDs that failed to upload. Populated during `Uploading` and
+            `Completed`.
+
+            Empty during `Converting` and `Committing`.
+          items:
+            type: string
+            description: Member ID that failed to upload.
+            example: '123456'
+          example:
+            - '123456'
+            - '11223355'
+            - '9876543'
+        uploadedUsers:
+          type: integer
+          description: >
+            Number of users successfully uploaded. `0` during `Converting` and
+            `Committing`.
+          format: int32
+          example: 49750
+        message:
           type: string
-        userlistOperation:
-          type: string
-        userlistDescription:
-          type: string
-    UserListsDTO:
+          description: Error details when `code` is `Failed`. Empty for other states.
+          example: 'Unable to upload user list: No GUIDs retrieved'
+      example:
+        code: Failed
+        failedUsers: []
+        uploadedUsers: 0
+        message: 'Unable to upload user list: No GUIDs retrieved'
+    PromotionsSuiteError:
       type: object
+      description: >-
+        Error response returned when a Promotions Suite request cannot be
+        processed.
+      required:
+        - userMessage
+      properties:
+        userMessage:
+          type: string
+          description: Error message describing the failure.
+          example: User list can't be empty
+      example:
+        userMessage: User list can't be empty
+    CreateUserListMetadataRequest:
+      type: object
+      description: >
+        Request payload used to create metadata for an SFTP-uploaded user list
+        file. Only the first
+
+        entry in `userLists` is processed.
+      required:
+        - userLists
       properties:
         userLists:
           type: array
+          description: User list metadata entries. Only the first entry is processed.
+          minItems: 1
           items:
-            $ref: '#/components/schemas/UserListsWithFileMetadata'
-    UserListsWithFileMetadata:
+            type: object
+            description: |
+              User list metadata for an SFTP-uploaded file.
+            required:
+              - fileMetadata
+            properties:
+              fileMetadata:
+                $ref: '#/components/schemas/FileMetadata'
+      example:
+        userLists:
+          - fileMetadata:
+              userlistFileName: FI00516_userList_20201208120224.csv
+              userlistName: High Value Customers
+              userlistOperation: CREATE
+              userlistDescription: Premium segment users for the Q3 campaign
+    UserListDetailsResponse:
       type: object
+      description: >
+        Response containing user list file details for the requested
+        `userlistFileName` and
+
+        `viewName`.
+      required:
+        - userLists
       properties:
-        fileMetadata:
-          $ref: '#/components/schemas/FileMetadata'
-    fileStatus:
+        userLists:
+          type: array
+          description: >-
+            User list file details. Contains a single entry for the requested
+            file.
+          items:
+            $ref: '#/components/schemas/UserListFile'
+      example:
+        userLists:
+          - fileMetadata:
+              userlistFileName: FI00516_userList_20201208120224.csv
+              userlistName: High Value Customers
+              userlistOperation: CREATE
+              userlistDescription: PPremium segment users for the Q3 campaign
+            fileStatus:
+              jobId: 3096cc3e-9071-493e-8b49-86550f44b832
+              succeededUserCount: 0
+              jobStatus: FAILED
+              jobStatusMessage: Import failed.  See detailed report.
+              userCount: 10
+              failedUserCount: 10
+              reportAvailableUntil: '20201215120224'
+              isReportAvailable: 'true'
+              errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
+              fileSentDate: '2026-07-23T16:19:00.613Z'
+    UserListFile:
       type: object
-      properties:
-        succeededUserCount:
-          type: integer
-        jobStatusMessage:
-          type: string
-        userCount:
-          type: integer
-        failedUserCount:
-          type: integer
-    fileErrorReport:
-      type: object
-      properties:
-        message:
-          type: string
-    UserListFileDTO:
-      type: object
+      description: >
+        User list file details returned by the service.
+
+        - Responses include either `fileStatus` (`viewName=fileStatus`) or
+        `fileErrorReport`
+          (`viewName=fileErrorReport`).
+        - `fileStatus` and `fileErrorReport` are mutually exclusive and are
+        never returned together.
+
+        - `fileErrorReport` is omitted when no error report information is
+        available.
+      required:
+        - fileMetadata
       properties:
         fileMetadata:
           $ref: '#/components/schemas/FileMetadata'
         fileStatus:
-          $ref: '#/components/schemas/fileStatus'
+          $ref: '#/components/schemas/FileStatus'
         fileErrorReport:
-          $ref: '#/components/schemas/fileErrorReport'
-    UserListsFileResponse:
+          $ref: '#/components/schemas/FileErrorReport'
+      example:
+        fileMetadata:
+          userlistFileName: FI00516_userList_20201208120224.csv
+          userlistName: High Value Customers
+          userlistOperation: CREATE
+          userlistDescription: Premium segment users for the Q3 campaign
+        fileStatus:
+          jobId: 3096cc3e-9071-493e-8b49-86550f44b832
+          succeededUserCount: 0
+          jobStatus: FAILED
+          jobStatusMessage: Import failed.  See detailed report.
+          userCount: 10
+          failedUserCount: 10
+          reportAvailableUntil: '20201215120224'
+          isReportAvailable: 'true'
+          errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
+          fileSentDate: '2026-07-23T16:19:00.613Z'
+    FileMetadata:
       type: object
+      description: >
+        Metadata that associates an SFTP-uploaded CSV file with a user list and
+        processing operation.
+      required:
+        - userlistFileName
+        - userlistName
+        - userlistOperation
       properties:
-        userLists:
-          type: array
-          items:
-            $ref: '#/components/schemas/UserListFileDTO'
+        userlistFileName:
+          type: string
+          description: >
+            Name of the SFTP-uploaded CSV file. Must follow
+            `FI<fiId>_<fileLabel>_<yyyyMMddHHmmss>.csv`,
+
+            where `fiId` is a 5-digit financial institution ID. The value must
+            match the uploaded
+
+            file name.
+          pattern: ^FI[0-9]{5}_[^\s]+_[0-9]{14}\.csv$
+          example: FI00516_userList_20201208120224.csv
+        userlistName:
+          type: string
+          description: Name of the target audience user list.
+          example: High Value Customers
+        userlistOperation:
+          type: string
+          description: >
+            Operation to perform when the file is processed.
+
+            - `CREATE`: Create a new user list.
+
+            - `REPLACE`: Replace all users in an existing user list.
+
+            - `ADD`: Add users to an existing user list.
+
+            - `REMOVE`: Remove users from an existing user list.
+
+            - `CREATE_OR_REPLACE`: Create the user list if it does not exist;
+            otherwise replace its
+              contents.
+            - `CREATE_OR_ADD`: Create the user list if it does not exist;
+            otherwise add users to it.
+          enum:
+            - CREATE
+            - REPLACE
+            - ADD
+            - REMOVE
+            - CREATE_OR_REPLACE
+            - CREATE_OR_ADD
+          example: CREATE
+        userlistDescription:
+          type: string
+          description: Optional description of the user list.
+          example: Premium segment users for the Q3 campaign
+      example:
+        userlistFileName: FI00516_userList_20201208120224.csv
+        userlistName: High Value Customers
+        userlistOperation: CREATE
+        userlistDescription: Premium segment users for the Q3 campaign
+    FileStatus:
+      type: object
+      description: >
+        Processing status for a user list file. Returned when
+        `viewName=fileStatus`.
+
+        - Null and empty fields are omitted.
+
+        - User count fields (`succeededUserCount`, `userCount`,
+        `failedUserCount`) always return a
+          value and default to `0`.
+        - `jobId` and `fileSentDate` are returned after a processing job has
+        been created.
+
+        - `jobStatus` is omitted when a processing job has not been created.
+
+        - Report fields (`isReportAvailable`, and when a report exists
+        `reportAvailableUntil` and
+          `errorReportFileName`) are returned when the job is `FAILED`, `PARTIAL_SUCCESS`, or
+          `COMPLETED_WITH_FAILURE` with unregistered users.
+      required:
+        - succeededUserCount
+        - userCount
+        - failedUserCount
+      properties:
+        jobId:
+          type: string
+          description: Identifier of the processing job. Omitted until a job exists.
+          example: 3096cc3e-9071-493e-8b49-86550f44b832
+        succeededUserCount:
+          type: integer
+          description: Number of users processed successfully.
+          format: int32
+          example: 0
+        jobStatus:
+          type: string
+          description: >
+            Current processing status of the user list file. Omitted when a
+            processing job has not
+
+            been created.
+          enum:
+            - CREATED
+            - PROCESSING
+            - SUCCESS
+            - SUCCESSFUL
+            - PARTIAL_SUCCESS
+            - FAILED
+            - COMPLETED_WITH_FAILURE
+            - DENIED
+            - ERROR_ACCESSING_GS
+            - ERROR_ACCESSING_CAMPAIGN_SERVICE
+            - CANCELLED
+            - UNKNOWN
+          example: FAILED
+        jobStatusMessage:
+          type: string
+          description: |
+            Processing status message. Typical values include:
+            - `Processing Job not yet created.`
+            - `Import failed.  See detailed report.`
+            - `FI uploaded empty file.Please try to upload valid file`
+            - `Error Report will not available for this file`
+            - `Upload denied.`
+            - `Failed to access Campaign Service.`
+            - `Failed to access Group Service.`
+          example: Import failed.  See detailed report.
+        userCount:
+          type: integer
+          description: >
+            Total number of users in the uploaded file, including registered and
+            unregistered users.
+          format: int32
+          example: 10
+        failedUserCount:
+          type: integer
+          description: Number of users that failed processing.
+          format: int32
+          example: 10
+        reportAvailableUntil:
+          type: string
+          description: >
+            Date and time until the error report is available, formatted as
+            `yyyyMMddHHmmss`.
+          example: '20201215120224'
+        isReportAvailable:
+          type: string
+          description: >
+            Indicates whether an error report is available. Returned as the
+            string `true` or `false`.
+          example: 'true'
+        errorReportFileName:
+          type: string
+          description: >
+            Name of the error report file. Returned when `isReportAvailable` is
+            `true`. The name is
+
+            the original file name with `_ErrorReport.csv` appended.
+          example: FI00516_userList_20201208120224_ErrorReport.csv
+        fileSentDate:
+          type: string
+          description: >
+            Timestamp when the processing job was created. Omitted until a
+            processing job exists.
+          format: date-time
+          example: '2026-07-23T16:19:00.613Z'
+      example:
+        jobId: 3096cc3e-9071-493e-8b49-86550f44b832
+        succeededUserCount: 0
+        jobStatus: FAILED
+        jobStatusMessage: Import failed.  See detailed report.
+        userCount: 10
+        failedUserCount: 10
+        reportAvailableUntil: '20201215120224'
+        isReportAvailable: 'true'
+        errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
+        fileSentDate: '2026-07-23T16:19:00.613Z'
+    FileErrorReport:
+      type: object
+      description: >
+        Error report details for a user list file. Returned when
+        `viewName=fileErrorReport`.
+
+        - Null and empty fields are omitted.
+
+        - The `fileErrorReport` object itself is omitted when no report has been
+        generated and no
+          availability message applies.
+        - When a report is available: `errorReportFileName`,
+        `isReportAvailable`, and
+          `reportAvailableUntil` are returned.
+        - When a report is not available: `message` is returned, and
+        `isReportAvailable` is `false`
+          for in-progress or empty-file failures.
+      properties:
+        reportAvailableUntil:
+          type: string
+          description: >
+            Date and time until the error report is available, formatted as
+            `yyyyMMddHHmmss`.
+
+            Returned when a report has been sent.
+          example: '20201215120224'
+        isReportAvailable:
+          type: string
+          description: >
+            Indicates whether an error report is available. Returned as the
+            string `true` or `false`.
+          example: 'true'
+        errorReportFileName:
+          type: string
+          description: >
+            Name of the error report file. Returned when a report has been sent.
+            The name is the
+
+            original file name with `_ErrorReport.csv` appended.
+          example: FI00516_userList_20201208120224_ErrorReport.csv
+        message:
+          type: string
+          description: >
+            Message describing error report availability when a report file is
+            not returned.
+
+            Values include `Error Report will not available for this file`,
+
+            `Error Report creation in progress.`, and
+
+            `FI uploaded empty file.Please try to upload valid file`.
+          example: Error Report will not available for this file
+      example:
+        reportAvailableUntil: '20201215120224'
+        isReportAvailable: 'true'
+        errorReportFileName: FI00516_userList_20201208120224_ErrorReport.csv
     MxPlatformError:
       type: object
       description: >
@@ -34241,6 +36708,14 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/RequestTraceId'
+    FiId:
+      name: fiId
+      in: path
+      required: true
+      description: Identifier of the financial institution.
+      schema:
+        type: string
+        example: '00516'
     HostUserId:
       name: hostUserId
       in: query
@@ -34576,6 +37051,43 @@ components:
       schema:
         type: string
         example: user.login@example.com
+    CorrelationIdRequest1:
+      name: correlationId
+      in: header
+      required: true
+      description: >-
+        UUID used to trace and correlate requests across services for debugging
+        and logging.
+      schema:
+        type: string
+        format: uuid
+        example: f8187c63-678f-4f0c-9263-46723794661a
+    PaymentGatewayClientAppIdRequest:
+      name: X-Client-App-Id
+      in: header
+      required: true
+      description: Partner application identifier registered with the FI.
+      schema:
+        type: string
+        example: partner-app
+    PaymentGatewayIdempotencyKeyRequest:
+      name: X-Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Idempotency key for payment initiation and cancel; safe to retry with
+        the same key and body.
+      schema:
+        type: string
+        example: idem-payment-gateway-20261015-00042
+    PaymentIdPath:
+      name: paymentId
+      in: path
+      required: true
+      description: PaymentHub canonical payment identifier returned on initiation.
+      schema:
+        type: string
+        example: PMT-9F3A2B1C
     DisclosuresInstitutionCustomerId:
       name: institutionCustomerId
       in: query
@@ -35824,6 +38336,73 @@ components:
           example:
             code: '2001'
             message: additional details may be available in server logs
+    PromotionsSuiteError400:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PromotionsSuiteError'
+          example:
+            userMessage: User list can't be empty
+    PromotionsSuiteError401:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PromotionsSuiteError'
+          example:
+            userMessage: >-
+              There was an authorization error. Check that the correct
+              credentials have been supplied.
+    PromotionsSuiteError404:
+      description: Not Found
+    PromotionsSuiteError429:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PromotionsSuiteError'
+          example:
+            userMessage: >-
+              Too many user lists are awaiting processing. Please try again
+              later.
+    PromotionsSuiteError500:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PromotionsSuiteError'
+          example:
+            userMessage: An unexpected error occurred while handling the request.
+    AudienceError400:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: '2009'
+            message: >-
+              FileName is not in the required format
+              FI<fiId>_filename_<yyyyMMddHHmmss>.csv
+    AudienceError401:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: '401'
+            message: Invalid JWT
+    AudienceError500:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: '2001'
+            message: Exception occurred while processing the request in the application
     MxPlatformResponseBody:
       description: >
         Response payload returned by the target MX Platform endpoint. Refer to
@@ -36496,6 +39075,7 @@ x-tagGroups:
     tags:
       - Recipients
       - Transfers
+      - Payment Gateway Service
   - name: Alerts And Notifications
     tags:
       - System Alerts

@@ -1,5 +1,62 @@
 # Changelog
 
+## [1.11.1] - 2026-11-27
+
+### Removed (1 path) ⚠️ Breaking
+- `/ux-users/v1/customers/{customerId}/contact-methods`
+
+### Breaking changes (4 paths)
+- `/pss/v1/fis/{fiId}/audiences/userListJobs`
+- `/pss/v1/fis/{fiId}/audiences/userListJobs/{jobId}`
+- `/v1/oauth/token`
+- `/v1/userlists`
+
+### Schemas removed (10) ⚠️ Breaking
+- `Error4`
+- `JobUploadStatus`
+- `UploadResponse`
+- `UserList`
+- `UserListFileDTO`
+- `UserListsDTO`
+- `UserListsFileResponse`
+- `UserListsWithFileMetadata`
+- `fileErrorReport`
+- `fileStatus`
+
+### Added (6 paths)
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/cancel`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/status`
+- `/v1/customers/{customerId}/contact-methods`
+
+### Schemas added (32)
+- `CreateUserListMetadataRequest`
+- `ErrorResponse1`
+- `FileErrorReport`
+- `FileStatus`
+- `PaymentGatewayBatchGetRequest`
+- `PaymentGatewayBatchGetResponse`
+- `PaymentGatewayCancelRequest`
+- `PaymentGatewayCancelResponse`
+- `PaymentGatewayCanonicalStatusCode`
+- `PaymentGatewayGroupHeader`
+- `PaymentGatewayHubStatusCode`
+- `PaymentGatewayIntermediaryBank`
+- `PaymentGatewayIsoExternalStatus`
+- `PaymentGatewayIsoTransactionStatus`
+- `PaymentGatewayMandateInformation`
+- `PaymentGatewayParty`
+- `PaymentGatewayPartyAccount`
+- `PaymentGatewayPaymentDetail`
+- `PaymentGatewayPaymentMethod`
+- `PaymentGatewayPaymentRequest`
+- … and 12 more
+
+### Schemas updated (1)
+- `FileMetadata`
+
 ## [1.10.0] - 2026-08-28
 
 ### Removed (1 path) ⚠️ Breaking

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "76c9e88e-98f9-4adb-a3dc-5f6a4b4293e8",
     "name": "Customer Campaigns - Audience",
-    "description": "This Postman collection supports API testing of the audience user list operations.\n\n# Quick Links\n\n- [Create User List Metadata](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-3f13f203-9975-4482-a4f1-c29eea8c29a0?action=share&source=copy-link&creator=8321995)\n- [Get User List Details](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-d82ff240-17d0-47cb-8715-b761934efa33?action=share&source=copy-link&creator=8321995)",
+    "description": "This Postman collection supports API testing of the audience user list operations.\n\n# Quick Links\n\n- [Create User List Metadata](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-3f13f203-9975-4482-a4f1-c29eea8c29a0?action=share&source=copy-link&creator=8321995)\n- [Get User List File Details](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-d82ff240-17d0-47cb-8715-b761934efa33?action=share&source=copy-link&creator=8321995)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "8321995",
     "_collection_link": "https://go.postman.co/collection/8321995-76c9e88e-98f9-4adb-a3dc-5f6a4b4293e8?source=collection_link"
@@ -181,7 +181,7 @@
       ]
     },
     {
-      "name": "🔗 Get User List Details",
+      "name": "🔗 Get User List File Details",
       "item": [
         {
           "name": "1. Generate Access Token",
@@ -265,7 +265,7 @@
           "response": []
         },
         {
-          "name": "2a. [Option 1] Get User List Details - fileStatus",
+          "name": "2a. [Option 1] Get User List File Details - fileStatus",
           "request": {
             "auth": {
               "type": "noauth"
@@ -313,7 +313,7 @@
           "response": []
         },
         {
-          "name": "2b. [Option 2] Get User List Details - fileErrorReport",
+          "name": "2b. [Option 2] Get User List File Details - fileErrorReport",
           "request": {
             "auth": {
               "type": "noauth"
@@ -361,7 +361,7 @@
           "response": []
         }
       ],
-      "description": "## 🔄 Get User List Details Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2a | \\[Option 1\\] Get User List Details - fileStatus | Retrieve the processing status of the uploaded file, including job status, user counts, and related processing messages. |\n| 2b | \\[Option 2\\] Get User List Details - fileErrorReport | Retrieve the error report for the uploaded file or return a message indicating its availability status. |",
+      "description": "## 🔄 Get User List File Details Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2a | \\[Option 1\\] Get User List File Details - fileStatus | Retrieve the processing status of the uploaded file, including job status, user counts, and related processing messages. |\n| 2b | \\[Option 2\\] Get User List File Details - fileErrorReport | Retrieve the error report for the uploaded file or return a message indicating its availability status. |",
       "event": [
         {
           "listen": "prerequest",
