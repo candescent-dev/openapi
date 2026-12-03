@@ -2,14 +2,14 @@
   "info": {
     "_postman_id": "e7c8f9a0-1b2c-4d3e-8f5a-6b7c8d9e0f1a",
     "name": "Money Movement - Payment Gateway Service",
-    "description": "This Postman collection supports API testing of **dbk-mm-payment-gatewayservice** partner payment initiation, retrieval, cancel, and payment status updates.\n\nConfigure the matching `apigee-payment-gatewayservice-*` environment before running requests (`client_id`, `client_secret`, `institution_id` for token issuance — use numeric institution id such as `00231`, and `x_client_app_id` for initiation and cancel). Environment files are provided for **sbx**, **qal**, **stg**, and **prd**.\n\n# Quick Links\n\n- [Partner payment flow](#a1b2c3d4-e5f6-7890-abcd-ef1234567890)",
+    "description": "This Postman collection supports API testing of **dbk-mm-payment-gatewayservice** partner payment initiation, retrieval, cancel, and payment status updates.\n\nConfigure the matching `apigee-payment-gatewayservice-*` environment: `client_id`, `client_secret`, `institution_id`, `x_client_app_id`, `correlation_id`. Run **1. Generate Access Token** before payment calls. Environments: **sbx**, **qal**, **stg**, **prd**.\n\n# Quick Links\n\n- [Partner payment flow](#a1b2c3d4-e5f6-7890-abcd-ef1234567890)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "8321995",
     "_collection_link": "https://go.postman.co/collection/8321995-e7c8f9a0-1b2c-4d3e-8f5a-6b7c8d9e0f1a?source=collection_link"
   },
   "item": [
     {
-      "name": "🔗 Partner payment flow",
+      "name": "\ud83d\udd17 Partner payment flow",
       "item": [
         {
           "name": "1. Generate Access Token",
@@ -102,9 +102,13 @@
                 "exec": [
                   "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "const body = pm.response.json();",
+                  "pm.test('Has transactionId', function () {",
+                  "  pm.expect(body.transactionInformationAndStatus).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.transactionInformationAndStatus[0].transactionId).to.be.a('string').that.is.not.empty;",
+                  "});",
                   "const txs = body.transactionInformationAndStatus || [];",
-                  "if (txs.length > 0 && txs[0].paymentId) {",
-                  "  pm.environment.set('payment_gateway_payment_id', txs[0].paymentId);",
+                  "if (txs.length > 0 && txs[0].transactionId) {",
+                  "  pm.environment.set('payment_gateway_transaction_id', txs[0].transactionId);",
                   "}"
                 ],
                 "type": "text/javascript",
@@ -122,18 +126,18 @@
                 "type": "text"
               },
               {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
                 "key": "correlationId",
-                "value": "{{$guid}}",
+                "value": "{{correlation_id}}",
                 "type": "text"
               },
               {
                 "key": "X-Client-App-Id",
                 "value": "{{x_client_app_id}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Idempotency-Key",
-                "value": "{{payment_gateway_idempotency_key}}",
                 "type": "text"
               },
               {
@@ -149,7 +153,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"USR-88210\",\n  \"paymentDirection\": \"SEND\",\n  \"groupHeader\": {\n    \"messageId\": \"MSG-20261015-00042\",\n    \"creationDateTime\": \"2026-10-15T09:30:00Z\",\n    \"numberOfTransactions\": 1\n  },\n  \"transactions\": [\n    {\n      \"paymentIdentification\": {\n        \"instructionId\": \"INSTR-0001\",\n        \"endToEndId\": \"E2E-INVOICE-88412\",\n        \"transactionId\": \"TXN-9F3A2B1C\"\n      },\n      \"amount\": {\n        \"value\": \"25000.00\",\n        \"currency\": \"USD\",\n        \"type\": \"DEFAULT\"\n      },\n      \"requestedSettlementDate\": \"2026-10-16\",\n      \"paymentMethod\": { \"proprietary\": \"INT-WIRE\" },\n      \"purpose\": {\n        \"code\": \"SUPP\",\n        \"description\": \"Supplier invoice 88412 settlement\"\n      },\n      \"debtor\": {\n        \"name\": \"Acme Manufacturing Inc\",\n        \"partyType\": \"BUSINESS\",\n        \"account\": {\n          \"identificationType\": \"ACCOUNT_NUMBER\",\n          \"identification\": \"0012345678\",\n          \"accountType\": \"CHECKING\"\n        }\n      },\n      \"debtorAgent\": {\n        \"financialInstitutionId\": {\n          \"name\": \"Acme Business Bank\",\n          \"memberId\": \"044000037\"\n        }\n      },\n      \"creditor\": {\n        \"name\": \"Shenzhen Components Ltd\",\n        \"partyType\": \"BUSINESS\",\n        \"account\": {\n          \"identificationType\": \"ACCOUNT_NUMBER\",\n          \"identification\": \"8844220011\",\n          \"accountType\": \"CHECKING\"\n        }\n      },\n      \"creditorAgent\": {\n        \"financialInstitutionId\": {\n          \"name\": \"Bank of China\",\n          \"memberId\": \"BKCHCNBJ\",\n          \"bic\": \"BKCHCNBJ\"\n        }\n      },\n      \"remittanceInformation\": {\n        \"unstructured\": \"Invoice 88412; PO 7120; contract C-4471\"\n      }\n    }\n  ]\n}",
+              "raw": "{\n  \"userId\": \"USR-88210\",\n  \"paymentDirection\": \"SEND\",\n  \"groupHeader\": {\n    \"messageId\": \"MSG-20261015-00042\",\n    \"creationDateTime\": \"2026-10-15T09:30:00Z\",\n    \"numberOfTransactions\": 1\n  },\n  \"transactions\": [\n    {\n      \"paymentIdentification\": {\n        \"instructionId\": \"INSTR-0001\",\n        \"endToEndId\": \"E2E-INVOICE-88412\"\n      },\n      \"amount\": {\n        \"value\": \"25000.00\",\n        \"currency\": \"USD\",\n        \"type\": \"DEFAULT\"\n      },\n      \"requestedSettlementDate\": \"2026-10-16\",\n      \"paymentMethod\": {\n        \"proprietary\": \"INT-WIRE\"\n      },\n      \"purpose\": {\n        \"code\": \"SUPP\",\n        \"description\": \"Supplier invoice 88412 settlement\"\n      },\n      \"debtor\": {\n        \"name\": \"Acme Manufacturing Inc\",\n        \"partyType\": \"BUSINESS\",\n        \"account\": {\n          \"identificationType\": \"ACCOUNT_NUMBER\",\n          \"identification\": \"0012345678\",\n          \"accountType\": \"CHECKING\"\n        }\n      },\n      \"debtorAgent\": {\n        \"financialInstitutionId\": {\n          \"name\": \"Acme Business Bank\",\n          \"memberId\": \"044000037\"\n        }\n      },\n      \"creditor\": {\n        \"name\": \"Shenzhen Components Ltd\",\n        \"partyType\": \"BUSINESS\",\n        \"account\": {\n          \"identificationType\": \"IBAN\",\n          \"identification\": \"DE89370400440532013000\",\n          \"accountType\": \"CHECKING\"\n        }\n      },\n      \"creditorAgent\": {\n        \"financialInstitutionId\": {\n          \"name\": \"Bank of China\",\n          \"memberId\": \"BKCHCNBJ\",\n          \"bic\": \"BKCHCNBJ\"\n        }\n      },\n      \"remittanceInformation\": {\n        \"unstructured\": \"Invoice 88412; PO 7120; contract C-4471\"\n      }\n    }\n  ]\n}\n",
               "options": {
                 "raw": {
                   "language": "json"
@@ -168,7 +172,7 @@
                 "payments"
               ]
             },
-            "description": "Submit an ISO 20022-modelled payment initiation (sample INT-WIRE SEND).\n\nSaves `payment_gateway_payment_id` from the response when present.\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments\n```"
+            "description": "Submit an ISO 20022-modelled payment initiation (sample INT-WIRE SEND).\n\nSaves `payment_gateway_transaction_id` from the response when present.\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments\n```"
           },
           "response": []
         },
@@ -181,7 +185,9 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const body = pm.response.json();",
-                  "pm.expect(body.paymentId).to.eql(pm.environment.get('payment_gateway_payment_id'));"
+                  "pm.test('transactionId matches env', function () {",
+                  "  pm.expect(body.transactionId).to.eql(pm.environment.get('payment_gateway_transaction_id'));",
+                  "});"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -198,8 +204,13 @@
                 "type": "text"
               },
               {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
                 "key": "correlationId",
-                "value": "{{$guid}}",
+                "value": "{{correlation_id}}",
                 "type": "text"
               },
               {
@@ -209,7 +220,7 @@
               }
             ],
             "url": {
-              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}",
+              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_transaction_id}}",
               "host": [
                 "{{apigee_base_url}}"
               ],
@@ -218,10 +229,10 @@
                 "v1",
                 "payment-gatewayservice",
                 "payments",
-                "{{payment_gateway_payment_id}}"
+                "{{payment_gateway_transaction_id}}"
               ]
             },
-            "description": "Retrieve full payment detail for the `paymentId` from step 2.\n\n```\nGET /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}\n```"
+            "description": "Retrieve full payment detail for the `transactionId` from step 2.\n\n```\nGET /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_transaction_id}}\n```"
           },
           "response": []
         },
@@ -234,8 +245,10 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const body = pm.response.json();",
-                  "pm.expect(body.data).to.be.an('array');",
-                  "pm.expect(body.notFound).to.be.an('array');"
+                  "pm.test('Has data and notFound arrays', function () {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.notFound).to.be.an('array');",
+                  "});"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -252,8 +265,13 @@
                 "type": "text"
               },
               {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
                 "key": "correlationId",
-                "value": "{{$guid}}",
+                "value": "{{correlation_id}}",
                 "type": "text"
               },
               {
@@ -269,7 +287,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"paymentIds\": [\n    \"{{payment_gateway_payment_id}}\"\n  ]\n}",
+              "raw": "{\n  \"transactionIds\": [\n    \"{{payment_gateway_transaction_id}}\",\n    \"{{mock_payment_not_found_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -290,7 +308,7 @@
                 "batch-get"
               ]
             },
-            "description": "Batch-read payment detail for one or more `paymentIds` (1–25).\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get\n```"
+            "description": "Batch-read payment detail for one or more `transactionIds` (1\u201325).\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get\n```"
           },
           "response": []
         },
@@ -302,8 +320,7 @@
               "script": {
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.expect(body.statusCode).to.eql('SUBMITTED');"
+                  "pm.test('statusCode SUBMITTED', function () { pm.expect(pm.response.json().statusCode).to.eql('SUBMITTED'); });"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -320,18 +337,18 @@
                 "type": "text"
               },
               {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
                 "key": "correlationId",
-                "value": "{{$guid}}",
+                "value": "{{correlation_id}}",
                 "type": "text"
               },
               {
                 "key": "X-Client-App-Id",
                 "value": "{{x_client_app_id}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Idempotency-Key",
-                "value": "{{payment_gateway_idempotency_key}}",
                 "type": "text"
               },
               {
@@ -347,7 +364,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"Postman flow test cancel\"\n}",
+              "raw": "{\"reason\": \"Customer requested cancel\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -355,7 +372,7 @@
               }
             },
             "url": {
-              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}/cancel",
+              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_transaction_id}}/cancel",
               "host": [
                 "{{apigee_base_url}}"
               ],
@@ -364,11 +381,11 @@
                 "v1",
                 "payment-gatewayservice",
                 "payments",
-                "{{payment_gateway_payment_id}}",
+                "{{payment_gateway_transaction_id}}",
                 "cancel"
               ]
             },
-            "description": "Submit a cancel request for the payment from step 2. HTTP 200 `SUBMITTED` is acceptance only — use step 3 to read outcome.\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}/cancel\n```"
+            "description": "Submit a cancel request for the payment from step 2. HTTP 200 `SUBMITTED` is acceptance only \u2014 use step 3 to read outcome.\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_transaction_id}}/cancel\n```"
           },
           "response": []
         },
@@ -380,8 +397,7 @@
               "script": {
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.expect(body.received).to.eql(true);"
+                  "pm.test('received true', function () { pm.expect(pm.response.json().received).to.eql(true); });"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -398,8 +414,13 @@
                 "type": "text"
               },
               {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
                 "key": "correlationId",
-                "value": "{{$guid}}",
+                "value": "{{correlation_id}}",
                 "type": "text"
               },
               {
@@ -415,7 +436,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"attributes\": {\n    \"specversion\": \"1.0\",\n    \"id\": \"EVT-C8F2D3A0\",\n    \"source\": \"/partner-integrations/PRT-7C21E4A0\",\n    \"time\": \"2026-06-29T14:06:32.000Z\",\n    \"idempotencykey\": \"proc-int-wire-eb2bcff9-20260629\"\n  },\n  \"data\": {\n    \"paymentId\": \"{{payment_gateway_payment_id}}\",\n    \"paymentDirection\": \"SEND\",\n    \"paymentMethod\": { \"proprietary\": \"INT-WIRE\" },\n    \"statusCode\": \"PROCESSING\",\n    \"transactionStatus\": \"ACSP\"\n  }\n}",
+              "raw": "{\n  \"specversion\": \"1.0\",\n  \"type\": \"com.candescent.payments.status.changed.v1\",\n  \"id\": \"evt-7c21e4a0-000981\",\n  \"source\": \"/partner-integrations/PRT-7C21E4A0\",\n  \"time\": \"2026-11-18T10:42:17Z\",\n  \"data\": {\n    \"transactionId\": \"{{payment_gateway_transaction_id}}\",\n    \"paymentMethod\": { \"proprietary\": \"ACH\" },\n    \"statusCode\": \"PROCESSING\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -423,7 +444,7 @@
               }
             },
             "url": {
-              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}/status",
+              "raw": "{{apigee_base_url}}/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status",
               "host": [
                 "{{apigee_base_url}}"
               ],
@@ -432,16 +453,15 @@
                 "v1",
                 "payment-gatewayservice",
                 "payments",
-                "{{payment_gateway_payment_id}}",
                 "status"
               ]
             },
-            "description": "Post a CloudEvents 1.0 payment status update for the payment created in step 2.\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{{payment_gateway_payment_id}}/status\n```"
+            "description": "Post a flat CloudEvents 1.0 payment status update (`data.transactionId` identifies the payment).\n\n```\nPOST /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status\n```"
           },
           "response": []
         }
       ],
-      "description": "## Partner payment flow\n\nRun requests in order. Set `institution_id` to your FI institution id (for example `00231`) on the token request only; payment calls take institution context from the access token.\n\nSet `x_client_app_id` and optionally `payment_gateway_idempotency_key` in the environment before initiation and cancel (a UUID is generated automatically when idempotency key is empty).",
+      "description": "## Partner payment flow\n\nRun **1. Generate Access Token** first, then payment steps in order. Set `client_id`, `client_secret`, `institution_id`, `x_client_app_id`, and `correlation_id` in the environment.",
       "event": [
         {
           "listen": "prerequest",
@@ -450,14 +470,13 @@
             "packages": {},
             "requests": {},
             "exec": [
-              "// Pre-request script to check payment-gateway-specific environment variables",
-              "if (!pm.environment.get('payment_gateway_idempotency_key')) {",
-              "  pm.environment.set('payment_gateway_idempotency_key', pm.variables.replaceIn('{{$guid}}'));",
+              "if (!pm.environment.get('correlation_id')) {",
+              "  pm.environment.set('correlation_id', pm.variables.replaceIn('{{$guid}}'));",
               "}",
-              "const required = ['x_client_app_id'];",
+              "const required = ['x_client_app_id', 'institution_id', 'client_id', 'client_secret'];",
               "const missing = required.filter((key) => !pm.environment.get(key));",
               "if (missing.length > 0) {",
-              "  throw new Error(`Missing required environment variables: ${missing.join(', ')}. Set them in the active apigee-payment-gatewayservice environment before running this flow.`);",
+              "  throw new Error(`Missing required environment variables: ${missing.join(', ')}.`);",
               "}"
             ]
           }
@@ -474,20 +493,10 @@
         "packages": {},
         "requests": {},
         "exec": [
-          "// Pre-request script to check for required environment variables at the collection level",
-          "const requiredVars = [",
-          "    \"apigee_base_url\",",
-          "    \"client_id\",",
-          "    \"client_secret\",",
-          "    \"institution_id\"",
-          "];",
-          "",
+          "const requiredVars = [\"apigee_base_url\", \"client_id\", \"client_secret\", \"institution_id\"];",
           "const missingVars = requiredVars.filter((varName) => !pm.environment.get(varName));",
-          "",
           "if (missingVars.length > 0) {",
-          "    throw new Error(",
-          "        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
-          "    );",
+          "    throw new Error(`Missing required environment variables: ${missingVars.join(\", \")}.`);",
           "}"
         ]
       }

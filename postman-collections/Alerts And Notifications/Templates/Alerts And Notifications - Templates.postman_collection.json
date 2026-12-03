@@ -1,0 +1,888 @@
+{
+  "info": {
+    "_postman_id": "9a977196-67bf-475e-9acc-b0b662e15579",
+    "name": "Alerts And Notifications - Templates",
+    "description": "This Postman collection supports API testing of the alert templates operations (`/v1/alert-templates`).\n\n# Quick Links\n\n- [Create Alert Template](#create-alert-template)\n    \n- [List Alert Templates](#list-alert-templates)\n    \n- [Update Alert Template](#update-alert-template)\n    \n- [Delete Alert Template](#delete-alert-template)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "38437102"
+  },
+  "item": [
+    {
+      "name": "🔗 Create Alert Template",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. [Setup] Create Alert Type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (pm.environment.get(\"alert_type_name\")) {",
+                  "    pm.environment.unset(\"alert_type_name\");",
+                  "}",
+                  "const suffix = Math.floor(Math.random() * 900000 + 100000);",
+                  "pm.environment.set(\"alert_type_name\", \"AutomationTestAlert\" + suffix);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "const created = jsonData.alertTypeId ? jsonData : (jsonData.alertTypes && jsonData.alertTypes[0]);",
+                  "if (created && created.alertTypeId) {",
+                  "    pm.environment.set(\"alert_type_id\", created.alertTypeId);",
+                  "}",
+                  "if (created && created.alertTypeName) {",
+                  "    pm.environment.set(\"alert_type_name\", created.alertTypeName);",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"displayAlertTypeName\": \"Display name for {{alert_type_name}}\",\n    \"eventTypeDomain\": \"ACCOUNT\",\n    \"externalSystem\": \"CUSTOM_{{institution_id}}\",\n    \"userInputType\": \"THRESHOLD\",\n    \"status\": \"ACTIVE\",\n    \"description\": \"Sample description for alertType {{alert_type_name}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"additionalInfo\": {},\n    \"alertCategory\": \"NOTIFICATION\",\n    \"channels\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-types",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-types"
+              ]
+            },
+            "description": "Setup: create a system alert type required before creating a template. Clears any existing `alert_type_name` and generates a unique name.\n\nSaves `alert_type_id` and `alert_type_name` to the environment.\n\n```\nPOST /v1/alert-types\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Create Alert Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "const created = jsonData.templateContents ? jsonData : (jsonData.alertTemplateResources && jsonData.alertTemplateResources[0]);",
+                  "if (created && created.alertTypeName) {",
+                  "    pm.environment.set(\"alert_type_name\", created.alertTypeName);",
+                  "}",
+                  "if (created && created.alertTypeResourceId) {",
+                  "    pm.environment.set(\"alert_type_id\", created.alertTypeResourceId);",
+                  "}",
+                  "const contents = (created && created.templateContents) || [];",
+                  "const ids = contents.map(c => c.alertTemplateResourceId).filter(Boolean);",
+                  "if (ids[0]) {",
+                  "    pm.environment.set(\"alert_template_resource_id\", ids[0]);",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"alertTypeResourceId\": \"{{alert_type_id}}\",\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"locale\": \"en_US\",\n    \"externalSystem\": \"{{external_system}}\",\n    \"state\": \"DRAFT\",\n    \"templateContents\": [\n        {\n            \"channelType\": \"EMAIL\",\n            \"templateContentType\": \"EMAIL_SUBJECT\",\n            \"templateContent\": \"Developer Portal Registration\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates"
+              ]
+            },
+            "description": "Create a new alert template. Requires `alert_type_id` and `alert_type_name` from the Create Alert Type setup step.\n\nSaves `alert_template_resource_id` to the environment.\n\n```\nPOST /v1/alert-templates\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Create Alert Template Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Create Alert Type | (Setup) Create a system alert type and save `alert_type_id` / `alert_type_name`. |\n| 3 | Create Alert Template | Create a new alert template for the alert type created in setup. |"
+    },
+    {
+      "name": "🔗 List Alert Templates",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. List Alert Templates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "const resources = Array.isArray(jsonData.alertTemplateResources) ? jsonData.alertTemplateResources : [];",
+                  "const match = resources[0];",
+                  "if (match) {",
+                  "    pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    pm.environment.set(\"alert_type_id\", match.alertTypeResourceId);",
+                  "    const contents = match.templateContents || [];",
+                  "    if (contents[0] && contents[0].alertTemplateResourceId) {",
+                  "        pm.environment.set(\"alert_template_resource_id\", contents[0].alertTemplateResourceId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates?alertTypeName={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}"
+                },
+                {
+                  "key": "channel",
+                  "value": "EMAIL",
+                  "disabled": true
+                },
+                {
+                  "key": "id",
+                  "value": "{{alert_template_resource_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "locale",
+                  "value": "en_US",
+                  "disabled": true
+                },
+                {
+                  "key": "state",
+                  "value": "DRAFT",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Retrieve configured alert templates.\n\nSaves `alert_template_resource_id` and `alert_type_name` from the first result.\n\n```\nGET /v1/alert-templates\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 List Alert Templates Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | List Alert Templates | Retrieve alert templates for the institution. Optional filters (`alertTypeName`, `channel`, `id`, `locale`, `state`) are disabled unless needed. |"
+    },
+    {
+      "name": "🔗 Update Alert Template",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. [Optional] Search for Alert Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "const resources = Array.isArray(jsonData.alertTemplateResources) ? jsonData.alertTemplateResources : [];",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const match = targetName",
+                  "    ? resources.find(r => r.alertTypeName === targetName)",
+                  "    : resources[0];",
+                  "if (match) {",
+                  "    pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    pm.environment.set(\"alert_type_id\", match.alertTypeResourceId);",
+                  "    const contents = match.templateContents || [];",
+                  "    if (contents[0] && contents[0].alertTemplateResourceId) {",
+                  "        pm.environment.set(\"alert_template_resource_id\", contents[0].alertTemplateResourceId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates?alertTypeName={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            },
+            "description": "Retrieve alert templates and identify an `alert_template_resource_id` for the update request.\n\nSaves `alert_template_resource_id` to the environment.\n\n```\nGET /v1/alert-templates?alertTypeName={{alert_type_name}}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Update Alert Template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"locale\": \"en_US\",\n    \"state\": \"DRAFT\",\n    \"templateContents\": [\n        {\n            \"channelType\": \"EMAIL\",\n            \"templateContent\": \"Sample content for EMAIL_SUBJECT has been updated\",\n            \"templateContentType\": \"EMAIL_SUBJECT\",\n            \"alertTemplateResourceId\": \"{{alert_template_resource_id}}\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates"
+              ]
+            },
+            "description": "Update an existing alert template. Requires `alert_template_resource_id` from Create or the optional search step.\n\n```\nPUT /v1/alert-templates\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Update Alert Template Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Search for Alert Template ID | (Optional) Retrieve alert templates and identify the `alert_template_resource_id` required for the update. |\n| 3 | Update Alert Template | Update the existing template content. |"
+    },
+    {
+      "name": "🔗 Delete Alert Template",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. [Optional] Search for Alert Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "const resources = Array.isArray(jsonData.alertTemplateResources) ? jsonData.alertTemplateResources : [];",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const match = targetName",
+                  "    ? resources.find(r => r.alertTypeName === targetName)",
+                  "    : resources[0];",
+                  "if (match) {",
+                  "    pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    if (match.alertTypeResourceId) {",
+                  "        pm.environment.set(\"alert_type_id\", match.alertTypeResourceId);",
+                  "    }",
+                  "    const contents = match.templateContents || [];",
+                  "    if (contents[0] && contents[0].alertTemplateResourceId) {",
+                  "        pm.environment.set(\"alert_template_resource_id\", contents[0].alertTemplateResourceId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates?alertTypeName={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            },
+            "description": "Retrieve alert templates and identify an `alert_template_resource_id` for deletion.\n\nSaves `alert_template_resource_id` to the environment.\n\n```\nGET /v1/alert-templates?alertTypeName={{alert_type_name}}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Delete Alert Template",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-templates/{{alert_template_resource_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-templates",
+                "{{alert_template_resource_id}}"
+              ]
+            },
+            "description": "Delete an existing alert template. Requires `alert_template_resource_id` from Create or the optional search step.\n\n```\nDELETE /v1/alert-templates/{{alert_template_resource_id}}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "4. [Cleanup] Delete Alert Type",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-types/{{alert_type_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-types",
+                "{{alert_type_id}}"
+              ]
+            },
+            "description": "Cleanup: delete the system alert type created during setup. Requires `alert_type_id` from Create Alert Type setup or the optional search step.\n\n```\nDELETE /v1/alert-types/{{alert_type_id}}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Delete Alert Template Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Search for Alert Template ID | (Optional) Retrieve alert templates and identify the `alert_template_resource_id` required for deletion. |\n| 3 | Delete Alert Template | Permanently delete the specified alert template. |\n| 4 | Delete Alert Type | (Cleanup) Delete the system alert type created during setup. |"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "// Pre-request script to check for required environment variables at the collection level",
+          "const requiredVars = [",
+          "    \"apigee_base_url\",",
+          "    \"client_id\",",
+          "    \"client_secret\",",
+          "    \"institution_id\"",
+          "];",
+          "",
+          "const missingVars = requiredVars.filter(varName => !pm.environment.get(varName));",
+          "",
+          "if (missingVars.length > 0) {",
+          "    throw new Error(",
+          "        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
+          "    );",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

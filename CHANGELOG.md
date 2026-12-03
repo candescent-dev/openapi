@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.11.2] - 2026-12-03
+
+### Removed (3 paths) ⚠️ Breaking
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/cancel`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/status`
+
+### Breaking changes (2 paths)
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get`
+
+### Schemas removed (4) ⚠️ Breaking
+- `ErrorResponse1`
+- `PaymentGatewayIntermediaryBank`
+- `PaymentGatewayMandateInformation`
+- `PaymentGatewayPaymentServiceAgent`
+
+### Schemas — breaking changes (8)
+- `PaymentGatewayBatchGetRequest`
+- `PaymentGatewayCancelResponse`
+- `PaymentGatewayParty`
+- `PaymentGatewayPartyAccount`
+- `PaymentGatewayPaymentDetail`
+- `PaymentGatewayPaymentStatusRequest`
+- `PaymentGatewayPaymentStatusResponse`
+- `PaymentGatewayTransactionInstruction`
+
+### Added (4 paths)
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}/cancel`
+- `/db-rt-call-status/v1/call-status`
+
+### Schemas added (15)
+- `CallStatusRequest`
+- `CallStatusResponse`
+- `PaymentGatewayChargeInformation`
+- `PaymentGatewayCurrencyAmount`
+- `PaymentGatewayOriginalTransactionReference`
+- `PaymentGatewayPaymentDetailInstructedAmount`
+- `PaymentGatewayPaymentDetailReferenceAccount`
+- `PaymentGatewayPaymentDetailReferenceAgent`
+- `PaymentGatewayPaymentDetailReferenceParty`
+- `PaymentGatewayPaymentDetailReferenceUltimateParty`
+- `PaymentGatewayPaymentStatusData`
+- `PaymentGatewayPostalAddress`
+- `PaymentGatewayServiceError`
+- `PaymentGatewayServiceErrorBody`
+- `PaymentGatewayStatusReasonInformation`
+
+### Schemas updated (3)
+- `PaymentGatewayHubStatusCode`
+- `PaymentGatewayPaymentMethod`
+- `PaymentGatewayPaymentResponse`
+
 ## [1.11.1] - 2026-11-27
 
 ### Removed (1 path) ⚠️ Breaking

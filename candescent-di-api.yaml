@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Candescent DI API
-  version: 1.11.1
+  version: 1.11.2
   description: >
     Welcome to the **Candescent Digital Insight API** documentation. This
     comprehensive API platform
@@ -72,6 +72,9 @@ info:
 
     | **[MX](/api/generated/mx-platform/)** | Platform, real time, reporting,
     and SSO proxy APIs |
+
+    | **[Contact Center](/api/generated/call-status/)** | Report whether an
+    agent accepted or declined an ITM assistance call |
 
 
     ## Base URLs
@@ -5563,6 +5566,70 @@ tags:
       APIs](https://docs.mx.com/api-reference/sso/v3/api-requirements#http-status-codes)
 
       documentation.
+
+
+      ## Endpoints
+  - name: Call Status
+    x-displayName: Call Status
+    description: >
+      The **Call Status** API reports whether an agent accepted or declined an
+      Interactive Teller
+
+      Machine (ITM) assistance call in a frontend contact center integration.
+
+
+      ## End-user benefits
+
+
+      - Keeps the consumer connected when an agent accepts the call.
+
+      - Ends the consumer's wait when no teller is available.
+
+
+      ## Integration capabilities
+
+
+      - Send `ACCEPTED` when an agent will take the call, then open Teller UI
+      with the same
+        `callIdentifier`.
+      - Send `NOT ACCEPTED` with reason `NO_AVAILABLE_TELLERS` when no agent is
+      available.
+
+
+      ## Scopes
+
+
+      | Scope | Description |
+
+      |-------|-------------|
+
+      | `ROLE_CC_INTEGRATOR` | Report call status for a frontend contact center
+      integration |
+
+
+      ## Required headers
+
+
+      | Header | Description |
+
+      |--------|-------------|
+
+      | `Authorization` | `Bearer {token}` from the Candescent Okta
+      client-credentials token endpoint |
+
+
+      ## Error codes
+
+
+      | HTTP Status Code | Message |
+
+      |--------|-------|
+
+      | 400 | The request body is invalid |
+
+      | 403 | The token is missing, invalid, or expired |
+
+      | 500 | Candescent could not process the request |
 
 
       ## Endpoints
@@ -14050,9 +14117,9 @@ paths:
         and creditor, the amount, and a paymentMethod (ACH, INSTANT-PAY,
         DOM-WIRE, INT-WIRE, or TRANSFER) — and the Payment Gateway Service
         resolves the rail and the ISO 20022 mapping for you. The call returns an
-        acknowledgement with a canonical paymentId and initial status; all
-        subsequent lifecycle updates are delivered asynchronously via status
-        webhooks or the status API.
+        acknowledgement with a canonical `transactionId` per transaction and
+        initial status; all subsequent lifecycle updates are delivered
+        asynchronously via status webhooks or the status API.
 
 
         **Use this endpoint to:**
@@ -14061,19 +14128,19 @@ paths:
         - Submit an outbound (**SEND**) or inbound (**COLLECT**) partner payment
         initiation.
 
-        - Receive a pacs.002-style `201` acknowledgement with PaymentHub
-        `paymentId`.
+        - Receive a pacs.002-style `201` acknowledgement with a gateway
+        `transactionId` for each transaction.
 
-        - Retry safely using the same `X-Idempotency-Key` and request body when
+        - Retry safely using the same `correlationId` and request body when
         appropriate.
 
 
         **Behavior and capabilities:**
 
 
-        - Validates OAuth JWT, partner application headers, and idempotency key
+        - Validates OAuth JWT, partner application headers, and `correlationId`
         before accepting the
-          instruction.
+          instruction. `institutionId` is optional on gateway partner traffic when the gateway injects it; send it on direct connector calls (example `00231`).
         - Supports 100 transactions per request in the current release.
 
         - Returns hub status codes on acceptance (for example `SCHEDULED` with
@@ -14081,10 +14148,12 @@ paths:
       tags:
         - Payment Gateway Service
       parameters:
+        - $ref: '#/components/parameters/PaymentGatewayAcceptRequest'
         - $ref: '#/components/parameters/OAuthV2Authorization'
-        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/PaymentGatewayContentTypeRequest'
+        - $ref: '#/components/parameters/PaymentGatewayInstitutionIdRequest'
         - $ref: '#/components/parameters/PaymentGatewayClientAppIdRequest'
-        - $ref: '#/components/parameters/PaymentGatewayIdempotencyKeyRequest'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
       requestBody:
         required: true
         description: >-
@@ -14094,28 +14163,287 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentGatewayPaymentRequest'
-            example:
-              userId: USR-88210
-              paymentDirection: SEND
-              groupHeader:
-                messageId: MSG-20261015-00042
-                creationDateTime: '2026-10-15T14:30:00Z'
-                numberOfTransactions: 1
-              transactions:
-                - paymentIdentification:
-                    endToEndId: E2E-INVOICE-88412
-                  amount:
-                    value: '1500.00'
-                    currency: USD
-                    type: DEFAULT
-                  paymentMethod:
-                    proprietary: INT-WIRE
-                  debtor:
-                    name: Acme Corp
-                    partyType: BUSINESS
-                  creditor:
-                    name: Global Supplies Ltd
-                    partyType: BUSINESS
+            examples:
+              allOptionals:
+                summary: AllOptionalInitiationFieldsIntWireSend
+                value:
+                  userId: USR-88210
+                  paymentDirection: SEND
+                  groupHeader:
+                    messageId: MSG-20261015-00042
+                    creationDateTime: '2026-10-15T09:30:00Z'
+                    numberOfTransactions: 1
+                  transactions:
+                    - paymentIdentification:
+                        instructionId: INSTR-0001
+                        endToEndId: E2E-INVOICE-88412
+                        uetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                      amount:
+                        value: '25000.00'
+                        currency: USD
+                        type: DEFAULT
+                      chargesInformation:
+                        - amount:
+                            value: '35.00'
+                            currency: USD
+                          type:
+                            code: COMM
+                          bearer: OUR
+                          agent: DEBTOR_AGENT
+                        - amount:
+                            value: '20.00'
+                            currency: USD
+                          type:
+                            code: BRKF
+                          bearer: SHA
+                          agent: INTERMEDIARY_AGENT
+                      requestedSettlementDate: '2026-10-16'
+                      paymentMethod:
+                        proprietary: INT-WIRE
+                      purpose:
+                        code: SUPP
+                        description: Supplier invoice 88412 settlement
+                      debtor:
+                        name: Acme Manufacturing Inc
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0012345678'
+                          accountType: CHECKING
+                          name: Acme Operating
+                        address:
+                          line1: 500 Industrial Pkwy
+                          line2: Suite 400
+                          city: Columbus
+                          state: OH
+                          postalCode: '43215'
+                          country: US
+                      debtorAgent:
+                        financialInstitutionId:
+                          name: Acme Business Bank
+                          memberId: '044000037'
+                      creditor:
+                        name: Shenzhen Components Ltd
+                        partyType: BUSINESS
+                        account:
+                          identificationType: IBAN
+                          identification: DE89370400440532013000
+                          accountType: CHECKING
+                          name: SCL Receivables
+                        address:
+                          line1: 88 Nanshan Rd
+                          city: Shenzhen
+                          state: Guangdong
+                          postalCode: '518000'
+                          country: CN
+                      creditorAgent:
+                        financialInstitutionId:
+                          name: Bank of China
+                          memberId: BKCHCNBJ
+                          bic: BKCHCNBJ
+                      ultimateDebtor:
+                        name: Acme Global Holdings LLC
+                        partyType: BUSINESS
+                        identification: LEI-5493001KJTIIGC8Y1R12
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0099887766'
+                          accountType: CHECKING
+                        address:
+                          line1: 1 Corporate Plaza
+                          city: Wilmington
+                          state: DE
+                          postalCode: '19801'
+                          country: US
+                      ultimateCreditor:
+                        name: Shenzhen Components Group
+                        partyType: BUSINESS
+                        identification: CN-TAX-91440300MA5
+                        account:
+                          identificationType: IBAN
+                          identification: DE89370400440532013000
+                          accountType: CHECKING
+                        address:
+                          line1: 88 Nanshan Rd
+                          city: Shenzhen
+                          state: Guangdong
+                          postalCode: '518000'
+                          country: CN
+                      intermediaryBank:
+                        - sequence: 1
+                          name: Correspondent Bank NA
+                          routingNumber: '021000021'
+                          bankCode: CHASUS33
+                          bankType: CORRESPONDENT
+                          account:
+                            identificationType: ACCOUNT_NUMBER
+                            identification: '4455667788'
+                            routingNumber: '021000021'
+                          address:
+                            line1: 270 Park Ave
+                            city: New York
+                            state: NY
+                            postalCode: '10017'
+                            country: US
+                      remittanceInformation:
+                        unstructured: Invoice 88412; PO 7120; contract C-4471
+                      paymentMethodDetails: {}
+                      additionalFields:
+                        internalRef: AP-2026-88412
+              achSend:
+                summary: AchSendWithPaymentMethodDetailsAndPurpose
+                value:
+                  userId: USR-88210
+                  paymentDirection: SEND
+                  groupHeader:
+                    messageId: MSG-20261020-00001
+                    creationDateTime: '2026-10-20T10:00:00Z'
+                    numberOfTransactions: 1
+                  transactions:
+                    - paymentIdentification:
+                        instructionId: INSTR-ACH-0001
+                        endToEndId: E2E-PAYROLL-44102
+                        uetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                      amount:
+                        value: '1500.00'
+                        currency: USD
+                        type: DEFAULT
+                      chargesInformation: []
+                      requestedSettlementDate: '2026-10-21'
+                      paymentMethod:
+                        proprietary: ACH
+                      purpose:
+                        code: SALA
+                        description: Payroll batch 44102
+                      debtor:
+                        name: Acme Corp
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0012345678'
+                          accountType: CHECKING
+                          routingNumber: '044000037'
+                      debtorAgent:
+                        financialInstitutionId:
+                          name: Acme Business Bank
+                          memberId: '044000037'
+                      creditor:
+                        name: Vendor LLC
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0099887766'
+                          accountType: CHECKING
+                          routingNumber: '021000021'
+                      creditorAgent:
+                        financialInstitutionId:
+                          name: Vendor Credit Union
+                          memberId: '021000021'
+                      remittanceInformation:
+                        unstructured: Invoice 88412
+                      paymentMethodDetails:
+                        secCode: COMMERCIAL_CCD
+                        paymentDescription: Payroll
+                      additionalFields:
+                        internalRef: AP-ACH-44102
+              intWireNoUserId:
+                summary: IntWireSendWithoutOptionalUserId
+                value:
+                  paymentDirection: SEND
+                  groupHeader:
+                    messageId: MSG-20261015-00042
+                    creationDateTime: '2026-10-15T09:30:00Z'
+                    numberOfTransactions: 1
+                  transactions:
+                    - paymentIdentification:
+                        instructionId: INSTR-0001
+                        endToEndId: E2E-INVOICE-88412
+                      amount:
+                        value: '25000.00'
+                        currency: USD
+                        type: DEFAULT
+                      requestedSettlementDate: '2026-10-16'
+                      paymentMethod:
+                        proprietary: INT-WIRE
+                      debtor:
+                        name: Acme Manufacturing Inc
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0012345678'
+                          accountType: CHECKING
+                      debtorAgent:
+                        financialInstitutionId:
+                          name: Acme Business Bank
+                          memberId: '044000037'
+                      creditor:
+                        name: Shenzhen Components Ltd
+                        partyType: BUSINESS
+                        account:
+                          identificationType: IBAN
+                          identification: DE89370400440532013000
+                          accountType: CHECKING
+                      creditorAgent:
+                        financialInstitutionId:
+                          name: Bank of China
+                          memberId: BKCHCNBJ
+                      remittanceInformation:
+                        unstructured: Invoice 88412
+              collectAch:
+                summary: CollectAchWithMandateRelatedInformationOptionals
+                value:
+                  userId: USR-88210
+                  paymentDirection: COLLECT
+                  groupHeader:
+                    messageId: MSG-20261022-00003
+                    creationDateTime: '2026-10-22T08:00:00Z'
+                    numberOfTransactions: 1
+                  transactions:
+                    - paymentIdentification:
+                        instructionId: INSTR-COL-0001
+                        endToEndId: E2E-SUBSCRIPTION-9912
+                      amount:
+                        value: '89.99'
+                        currency: USD
+                        type: DEFAULT
+                      paymentMethod:
+                        proprietary: ACH
+                      purpose:
+                        code: SUBS
+                        description: Monthly SaaS subscription
+                      debtor:
+                        name: Customer Jane Doe
+                        partyType: INDIVIDUAL
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '4455667788'
+                          accountType: CHECKING
+                          routingNumber: '091000019'
+                      debtorAgent:
+                        financialInstitutionId:
+                          name: Customer Bank
+                          memberId: '091000019'
+                      creditor:
+                        name: Acme Corp
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '0012345678'
+                          accountType: CHECKING
+                      creditorAgent:
+                        financialInstitutionId:
+                          name: Acme Business Bank
+                          memberId: '044000037'
+                      mandateRelatedInformation:
+                        mandateId: MND-2025-8841
+                        dateOfSignature: '2025-06-01'
+                        authorizationType: ONE_OFF
+                        frequency: MONTHLY
+                      paymentMethodDetails:
+                        secCode: WEB
+                        paymentDescription: SaaS debit
+                      additionalFields:
+                        subscriptionId: SUB-9912
       responses:
         '201':
           description: Payment accepted or scheduled
@@ -14123,84 +14451,122 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentGatewayPaymentResponse'
-              example:
-                userId: USR-88210
-                paymentDirection: SEND
-                originalGroupInformationAndStatus:
-                  originalMessageId: MSG-20261015-00042
-                  originalNumberOfTransactions: 1
-                  groupStatus: ACTC
-                  groupStatusCode: SCHEDULED
-                transactionInformationAndStatus:
-                  - originalEndToEndId: E2E-INVOICE-88412
-                    paymentId: PMT-9F3A2B1C
-                    statusCode: SCHEDULED
-                    transactionStatus: ACTC
+              examples:
+                allOptionals:
+                  summary: Ack201WithOptionalUserIdAndStatusReasonInformation
+                  value:
+                    userId: USR-88210
+                    paymentDirection: SEND
+                    originalGroupInformationAndStatus:
+                      originalMessageId: MSG-20261015-00042
+                      originalNumberOfTransactions: 1
+                      groupStatus: ACTC
+                      groupStatusCode: SCHEDULED
+                    transactionInformationAndStatus:
+                      - originalEndToEndId: E2E-INVOICE-88412
+                        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        statusCode: SCHEDULED
+                        transactionStatus: ACTC
+                noUserId:
+                  summary: Ack201WithoutUserIdOnRequest
+                  value:
+                    paymentDirection: SEND
+                    originalGroupInformationAndStatus:
+                      originalMessageId: MSG-20261015-00042
+                      originalNumberOfTransactions: 1
+                      groupStatus: ACTC
+                      groupStatusCode: SCHEDULED
+                    transactionInformationAndStatus:
+                      - originalEndToEndId: E2E-INVOICE-88412
+                        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        statusCode: SCHEDULED
+                        transactionStatus: ACTC
         '400':
           description: Malformed JSON or missing required headers
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: BAD_REQUEST
-                message: Malformed JSON or missing required request fields.
+                error:
+                  code: BAD_REQUEST
+                  message: Malformed JSON or missing required request fields.
         '401':
           description: Bearer token missing, expired, or malformed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INVALID_TOKEN
-                message: Bearer token missing, expired, or malformed.
+                error:
+                  code: INVALID_TOKEN
+                  message: Bearer token missing, expired, or malformed.
         '403':
           description: Missing required OAuth scope or institution entitlement
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INSUFFICIENT_SCOPE
-                message: Token lacks the required OAuth scope.
+                error:
+                  code: INSUFFICIENT_SCOPE
+                  message: Token lacks the required OAuth scope.
         '409':
-          description: Idempotency key reused with a different body
+          description: Same correlationId reused with a different body
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: IDEMPOTENCY_KEY_CONFLICT
-                message: Idempotency key reused with a different request body.
+                error:
+                  code: IDEMPOTENCY_KEY_CONFLICT
+                  message: correlationId reused with a different request body.
         '422':
           description: Schema or business-rule validation failure
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: VALIDATION_ERROR
-                message: userId must not be blank
+                error:
+                  code: VALIDATION_ERROR
+                  message: paymentDirection is required
         '500':
           description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INTERNAL_ERROR
-                message: Unexpected error; safe to retry with the same idempotency key.
+                error:
+                  code: INTERNAL_ERROR
+                  message: >-
+                    Unexpected error; safe to retry with the same correlationId
+                    and request body.
+        '502':
+          description: >-
+            Payment processor unreachable or returned a non-retryable upstream
+            error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
+              example:
+                error:
+                  code: FINTECH_PARTNER_UNAVAILABLE
+                  message: Payment processor is unavailable.
         '503':
           description: Service temporarily unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: SERVICE_UNAVAILABLE
-                message: Service temporarily unavailable.
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Service temporarily unavailable.
       x-position: 1
-  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}:
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}:
     get:
       operationId: getPaymentV1
       summary: Retrieve a payment
@@ -14221,153 +14587,296 @@ paths:
         - Poll payment fulfillment after initiation or cancel.
 
         - Read hub status, amounts, and party references for a canonical
-        `paymentId`.
+        `transactionId`.
 
 
         **Behavior and capabilities:**
 
 
-        - Institution context is derived from the OAuth access token (no
-        separate `institutionId` header).
-
         - Requires `payment-read` scope (same gateway role as write in the
         current release).
+
+        - `institutionId` is optional on partner calls when the API gateway
+        injects institution context from the Bearer token; send it on direct
+        connector calls (example `00231`). Results are scoped to the resolved
+        institution.
 
         - Unknown payment for the caller returns `404` `PAYMENT_NOT_FOUND`.
       tags:
         - Payment Gateway Service
       parameters:
+        - $ref: '#/components/parameters/PaymentGatewayAcceptRequest'
         - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/PaymentGatewayContentTypeRequest'
+        - $ref: '#/components/parameters/PaymentGatewayInstitutionIdRequest'
         - $ref: '#/components/parameters/CorrelationIdRequest1'
-        - $ref: '#/components/parameters/PaymentIdPath'
+        - $ref: '#/components/parameters/TransactionIdPath'
       responses:
         '200':
-          description: Payment detail for the requested paymentId
+          description: Payment detail for the requested transactionId
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentGatewayPaymentDetail'
-              example:
-                paymentId: PMT-9F3A2B1C
-                userId: USR-88210
-                paymentDirection: SEND
-                paymentMethod:
-                  proprietary: INT-WIRE
-                originalMessageId: MSG-20261015-00042
-                originalEndToEndId: E2E-VENDOR-4471
-                paymentIdentification:
-                  instructionId: INS-2026-VND-4471
-                  endToEndId: E2E-VENDOR-4471
-                debtor:
-                  name: Acme Corp
-                  partyType: BUSINESS
-                  account:
-                    identificationType: USABA
-                    identification: '0210000215555555'
-                creditor:
-                  name: Global Supplies Ltd
-                  partyType: BUSINESS
-                  account:
-                    identificationType: SWIFT
-                    identification: GB29NWBK60161331926819
-                debtorAgent:
-                  financialInstitutionId:
-                    bicfi: CHASUS33
-                  name: JPMorgan Chase Bank NA
-                creditorAgent:
-                  financialInstitutionId:
-                    bicfi: NWBKGB2L
-                  name: NatWest Bank plc
-                ultimateDebtor:
-                  name: Acme Holding LLC
-                  partyType: BUSINESS
-                ultimateCreditor:
-                  name: Global Supplies Treasury BV
-                  partyType: BUSINESS
-                intermediaryBank:
-                  bicfi: BOFAUS3N
-                  name: Bank of America NA
-                  country: US
-                mandateInformation:
-                  mandateId: MND-2026-ACME-000884
-                  signatureDate: '2026-01-05'
-                amount:
-                  value: '1500.00'
-                  currency: USD
-                  type: DEFAULT
-                statusCode: SETTLED
-                transactionStatus: ACSC
+              examples:
+                allOptionals:
+                  summary: AllOptionalDetailFieldsSettledAch
+                  value:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    userId: USR-88210
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: ACH
+                    originalMessageId: MSG-20261015-00042
+                    originalInstructionId: INSTR-0001
+                    originalEndToEndId: E2E-VENDOR-4471
+                    originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                    statusCode: SETTLED
+                    transactionStatus: ACSC
+                    acceptanceDateTime: '2026-10-15T13:58:04Z'
+                    effectiveSettlementDate: '2026-10-16'
+                    amount:
+                      value: '1500.00'
+                      currency: USD
+                      type: DEFAULT
+                    settlementAmount:
+                      value: '1495.00'
+                      currency: USD
+                    chargesInformation:
+                      - amount:
+                          value: '5.00'
+                          currency: USD
+                        type:
+                          code: COMM
+                        bearer: OUR
+                        agent: DEBTOR_AGENT
+                      - amount:
+                          value: '0.00'
+                          currency: USD
+                        type:
+                          proprietary: NETWORK_FEE
+                        bearer: SHA
+                    totalAmount:
+                      value: '1500.00'
+                      currency: USD
+                    paymentMethodDetails:
+                      secCode: COMMERCIAL_CCD
+                      addenda: INV-88412
+                    originalTransactionReference:
+                      debtor:
+                        name: Acme Corp
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '****5678'
+                          accountType: CHECKING
+                          routingNumber: '044000037'
+                      creditor:
+                        name: Vendor LLC
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '****3210'
+                          accountType: CHECKING
+                          routingNumber: '021000021'
+                      debtorAgent:
+                        financialInstitutionId:
+                          name: Acme Business Bank
+                          memberId: '044000037'
+                      creditorAgent:
+                        financialInstitutionId:
+                          name: Vendor Credit Union
+                          memberId: '021000021'
+                      ultimateDebtor:
+                        name: Acme Payroll Entity
+                        partyType: BUSINESS
+                        identification: EIN-12-3456789
+                      ultimateCreditor:
+                        name: Vendor Receivables Dept
+                        partyType: BUSINESS
+                        identification: VND-9912
+                    additionalFields:
+                      hubTraceId: HUB-TRC-88412
+                      reconciliationBatch: RECON-20261016-01
+                instantPaySettled:
+                  summary: InstantPaySettledWithResolvedRailRtp
+                  value:
+                    transactionId: a1b2c3d4-e5f6-7890-abcd-ef1234567891
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: INSTANT-PAY
+                    originalEndToEndId: E2E-INSTANT-2201
+                    originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                    statusCode: SETTLED
+                    transactionStatus: ACCC
+                    resolvedRail: RTP
+                    amount:
+                      value: '250.00'
+                      currency: USD
+                      type: DEFAULT
+                    settlementAmount:
+                      value: '250.00'
+                      currency: USD
+                    chargesInformation: []
+                    totalAmount:
+                      value: '250.00'
+                      currency: USD
+                    paymentMethodDetails: {}
+                    additionalFields:
+                      networkMessageId: RTP-MSG-2201
+                minimal:
+                  summary: RequiredFieldsOnly
+                  value:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: ACH
+                    statusCode: SCHEDULED
+                    transactionStatus: ACTC
+                returned:
+                  summary: ReturnedWithAllOptionalReasonAndAmountFields
+                  value:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    userId: USR-88210
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: ACH
+                    originalMessageId: MSG-20261015-00042
+                    originalInstructionId: INSTR-0001
+                    originalEndToEndId: E2E-VENDOR-4471
+                    originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                    statusCode: RETURNED
+                    transactionStatus: RJCT
+                    statusReasonInformation:
+                      code: R02
+                      subcode: ACCOUNT_CLOSED
+                      message: Account closed.
+                    acceptanceDateTime: '2026-10-17T09:12:00Z'
+                    amount:
+                      value: '1500.00'
+                      currency: USD
+                      type: DEFAULT
+                    settlementAmount:
+                      value: '0.00'
+                      currency: USD
+                    chargesInformation: []
+                    totalAmount:
+                      value: '1500.00'
+                      currency: USD
+                    paymentMethodDetails:
+                      secCode: COMMERCIAL_CCD
+                      nocCode: C01
+                    originalTransactionReference:
+                      debtor:
+                        name: Acme Corp
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '****5678'
+                          accountType: CHECKING
+                          routingNumber: '044000037'
+                      creditor:
+                        name: Vendor LLC
+                        partyType: BUSINESS
+                        account:
+                          identificationType: ACCOUNT_NUMBER
+                          identification: '****3210'
+                          accountType: CHECKING
+                          routingNumber: '021000021'
+                    additionalFields:
+                      returnFileId: ACH-RET-44102
         '400':
           description: Malformed request or missing required headers
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: BAD_REQUEST
-                message: Malformed JSON or missing required request fields.
+                error:
+                  code: BAD_REQUEST
+                  message: Malformed JSON or missing required request fields.
         '401':
           description: Bearer token missing, expired, or malformed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INVALID_TOKEN
-                message: Bearer token missing, expired, or malformed.
+                error:
+                  code: INVALID_TOKEN
+                  message: Bearer token missing, expired, or malformed.
         '403':
           description: Missing required OAuth scope
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INSUFFICIENT_SCOPE
-                message: Token lacks the required OAuth scope.
+                error:
+                  code: INSUFFICIENT_SCOPE
+                  message: Token lacks the required OAuth scope.
         '404':
           description: Payment not found for the caller institution
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: PAYMENT_NOT_FOUND
-                message: Payment not found.
+                error:
+                  code: PAYMENT_NOT_FOUND
+                  message: Payment not found.
         '422':
           description: Schema or business-rule validation failure
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: VALIDATION_ERROR
-                message: paymentId must not be blank
+                error:
+                  code: VALIDATION_ERROR
+                  message: transactionId must not be blank
         '500':
           description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INTERNAL_ERROR
-                message: Unexpected error; safe to retry with the same idempotency key.
+                error:
+                  code: INTERNAL_ERROR
+                  message: >-
+                    Unexpected error; safe to retry with the same correlationId
+                    and request body.
+        '502':
+          description: >-
+            Payment processor unreachable or returned a non-retryable upstream
+            error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
+              example:
+                error:
+                  code: FINTECH_PARTNER_UNAVAILABLE
+                  message: Payment processor is unavailable.
         '503':
           description: Service temporarily unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: SERVICE_UNAVAILABLE
-                message: Service temporarily unavailable.
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Service temporarily unavailable.
       x-position: 2
   /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get:
     post:
       operationId: batchGetPaymentsV1
       summary: Batch retrieve payments
       description: >
-        Returns full payment detail for an explicit list of `paymentIds` (1 to
-        25). POST carries the id
+        Returns full payment detail for an explicit list of `transactionIds` (1
+        to 25). POST carries the id
 
         list in the body; the operation is a safe read and does not change
         payment state.
@@ -14396,18 +14905,22 @@ paths:
       tags:
         - Payment Gateway Service
       parameters:
+        - $ref: '#/components/parameters/PaymentGatewayAcceptRequest'
         - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/PaymentGatewayContentTypeRequest'
+        - $ref: '#/components/parameters/PaymentGatewayInstitutionIdRequest'
         - $ref: '#/components/parameters/CorrelationIdRequest1'
       requestBody:
         required: true
-        description: List of PaymentHub `paymentId` values to retrieve (1 to 25 per call).
+        description: List of `transactionId` values to retrieve (1 to 25 per call).
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentGatewayBatchGetRequest'
             example:
-              paymentIds:
-                - string
+              transactionIds:
+                - eec4d89f-143f-4265-b816-56f648707c5f
+                - PMT-NOTFOUND
       responses:
         '200':
           description: Resolved payments in `data`; unresolved ids in `notFound`
@@ -14415,101 +14928,399 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentGatewayBatchGetResponse'
-              example:
-                data:
-                  - paymentId: PMT-9F3A2B1C
-                    userId: USR-88210
-                    paymentDirection: SEND
-                    paymentMethod:
-                      proprietary: INT-WIRE
-                    originalEndToEndId: E2E-VENDOR-4471
-                    debtor:
-                      name: Acme Corp
-                      partyType: BUSINESS
-                    creditor:
-                      name: Global Supplies Ltd
-                      partyType: BUSINESS
-                    amount:
-                      value: '1500.00'
-                      currency: USD
-                      type: DEFAULT
-                    statusCode: SETTLED
-                    transactionStatus: ACSC
-                  - paymentId: PMT-7A2B1C9F
-                    userId: USR-88210
-                    paymentDirection: SEND
-                    paymentMethod:
-                      proprietary: INT-WIRE
-                    originalEndToEndId: E2E-INVOICE-99201
-                    debtor:
-                      name: Acme Corp
-                      partyType: BUSINESS
-                    creditor:
-                      name: Northwind Traders Inc
-                      partyType: BUSINESS
-                    amount:
-                      value: '275.50'
-                      currency: USD
-                      type: DEFAULT
-                    statusCode: PROCESSING
-                    transactionStatus: ACSP
-                notFound: []
+              examples:
+                allOptionals:
+                  summary: DataArrayWithFullPaymentDetailOptionals
+                  value:
+                    data:
+                      - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        userId: USR-88210
+                        paymentDirection: SEND
+                        paymentMethod:
+                          proprietary: ACH
+                        originalMessageId: MSG-20261015-00042
+                        originalInstructionId: INSTR-0001
+                        originalEndToEndId: E2E-VENDOR-4471
+                        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                        statusCode: SETTLED
+                        transactionStatus: ACSC
+                        acceptanceDateTime: '2026-10-15T13:58:04Z'
+                        effectiveSettlementDate: '2026-10-16'
+                        amount:
+                          value: '1500.00'
+                          currency: USD
+                          type: DEFAULT
+                        settlementAmount:
+                          value: '1495.00'
+                          currency: USD
+                        chargesInformation:
+                          - amount:
+                              value: '5.00'
+                              currency: USD
+                            type:
+                              code: COMM
+                            bearer: OUR
+                            agent: DEBTOR_AGENT
+                          - amount:
+                              value: '0.00'
+                              currency: USD
+                            type:
+                              proprietary: NETWORK_FEE
+                            bearer: SHA
+                        totalAmount:
+                          value: '1500.00'
+                          currency: USD
+                        paymentMethodDetails:
+                          secCode: COMMERCIAL_CCD
+                          addenda: INV-88412
+                        originalTransactionReference:
+                          debtor:
+                            name: Acme Corp
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****5678'
+                              accountType: CHECKING
+                              routingNumber: '044000037'
+                          creditor:
+                            name: Vendor LLC
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****3210'
+                              accountType: CHECKING
+                              routingNumber: '021000021'
+                          debtorAgent:
+                            financialInstitutionId:
+                              name: Acme Business Bank
+                              memberId: '044000037'
+                          creditorAgent:
+                            financialInstitutionId:
+                              name: Vendor Credit Union
+                              memberId: '021000021'
+                          ultimateDebtor:
+                            name: Acme Payroll Entity
+                            partyType: BUSINESS
+                            identification: EIN-12-3456789
+                          ultimateCreditor:
+                            name: Vendor Receivables Dept
+                            partyType: BUSINESS
+                            identification: VND-9912
+                        additionalFields:
+                          hubTraceId: HUB-TRC-88412
+                          reconciliationBatch: RECON-20261016-01
+                    notFound: []
+                partialNotFound:
+                  summary: OneResolvedAllOptionalsOneNotFound
+                  value:
+                    data:
+                      - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        userId: USR-88210
+                        paymentDirection: SEND
+                        paymentMethod:
+                          proprietary: ACH
+                        originalMessageId: MSG-20261015-00042
+                        originalInstructionId: INSTR-0001
+                        originalEndToEndId: E2E-VENDOR-4471
+                        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                        statusCode: SETTLED
+                        transactionStatus: ACSC
+                        acceptanceDateTime: '2026-10-15T13:58:04Z'
+                        effectiveSettlementDate: '2026-10-16'
+                        amount:
+                          value: '1500.00'
+                          currency: USD
+                          type: DEFAULT
+                        settlementAmount:
+                          value: '1495.00'
+                          currency: USD
+                        chargesInformation:
+                          - amount:
+                              value: '5.00'
+                              currency: USD
+                            type:
+                              code: COMM
+                            bearer: OUR
+                            agent: DEBTOR_AGENT
+                          - amount:
+                              value: '0.00'
+                              currency: USD
+                            type:
+                              proprietary: NETWORK_FEE
+                            bearer: SHA
+                        totalAmount:
+                          value: '1500.00'
+                          currency: USD
+                        paymentMethodDetails:
+                          secCode: COMMERCIAL_CCD
+                          addenda: INV-88412
+                        originalTransactionReference:
+                          debtor:
+                            name: Acme Corp
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****5678'
+                              accountType: CHECKING
+                              routingNumber: '044000037'
+                          creditor:
+                            name: Vendor LLC
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****3210'
+                              accountType: CHECKING
+                              routingNumber: '021000021'
+                          debtorAgent:
+                            financialInstitutionId:
+                              name: Acme Business Bank
+                              memberId: '044000037'
+                          creditorAgent:
+                            financialInstitutionId:
+                              name: Vendor Credit Union
+                              memberId: '021000021'
+                          ultimateDebtor:
+                            name: Acme Payroll Entity
+                            partyType: BUSINESS
+                            identification: EIN-12-3456789
+                          ultimateCreditor:
+                            name: Vendor Receivables Dept
+                            partyType: BUSINESS
+                            identification: VND-9912
+                        additionalFields:
+                          hubTraceId: HUB-TRC-88412
+                          reconciliationBatch: RECON-20261016-01
+                    notFound:
+                      - PMT-NOTFOUND
+                mixedStatuses:
+                  summary: MultiplePaymentsWithDifferentOptionalShapesInDataArray
+                  value:
+                    data:
+                      - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        userId: USR-88210
+                        paymentDirection: SEND
+                        paymentMethod:
+                          proprietary: ACH
+                        originalMessageId: MSG-20261015-00042
+                        originalInstructionId: INSTR-0001
+                        originalEndToEndId: E2E-VENDOR-4471
+                        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                        statusCode: SETTLED
+                        transactionStatus: ACSC
+                        acceptanceDateTime: '2026-10-15T13:58:04Z'
+                        effectiveSettlementDate: '2026-10-16'
+                        amount:
+                          value: '1500.00'
+                          currency: USD
+                          type: DEFAULT
+                        settlementAmount:
+                          value: '1495.00'
+                          currency: USD
+                        chargesInformation:
+                          - amount:
+                              value: '5.00'
+                              currency: USD
+                            type:
+                              code: COMM
+                            bearer: OUR
+                            agent: DEBTOR_AGENT
+                          - amount:
+                              value: '0.00'
+                              currency: USD
+                            type:
+                              proprietary: NETWORK_FEE
+                            bearer: SHA
+                        totalAmount:
+                          value: '1500.00'
+                          currency: USD
+                        paymentMethodDetails:
+                          secCode: COMMERCIAL_CCD
+                          addenda: INV-88412
+                        originalTransactionReference:
+                          debtor:
+                            name: Acme Corp
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****5678'
+                              accountType: CHECKING
+                              routingNumber: '044000037'
+                          creditor:
+                            name: Vendor LLC
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****3210'
+                              accountType: CHECKING
+                              routingNumber: '021000021'
+                          debtorAgent:
+                            financialInstitutionId:
+                              name: Acme Business Bank
+                              memberId: '044000037'
+                          creditorAgent:
+                            financialInstitutionId:
+                              name: Vendor Credit Union
+                              memberId: '021000021'
+                          ultimateDebtor:
+                            name: Acme Payroll Entity
+                            partyType: BUSINESS
+                            identification: EIN-12-3456789
+                          ultimateCreditor:
+                            name: Vendor Receivables Dept
+                            partyType: BUSINESS
+                            identification: VND-9912
+                        additionalFields:
+                          hubTraceId: HUB-TRC-88412
+                          reconciliationBatch: RECON-20261016-01
+                      - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                        userId: USR-88210
+                        paymentDirection: SEND
+                        paymentMethod:
+                          proprietary: ACH
+                        originalMessageId: MSG-20261015-00042
+                        originalInstructionId: INSTR-0001
+                        originalEndToEndId: E2E-VENDOR-4471
+                        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                        statusCode: RETURNED
+                        transactionStatus: RJCT
+                        statusReasonInformation:
+                          code: R02
+                          subcode: ACCOUNT_CLOSED
+                          message: Account closed.
+                        acceptanceDateTime: '2026-10-17T09:12:00Z'
+                        amount:
+                          value: '1500.00'
+                          currency: USD
+                          type: DEFAULT
+                        settlementAmount:
+                          value: '0.00'
+                          currency: USD
+                        chargesInformation: []
+                        totalAmount:
+                          value: '1500.00'
+                          currency: USD
+                        paymentMethodDetails:
+                          secCode: COMMERCIAL_CCD
+                          nocCode: C01
+                        originalTransactionReference:
+                          debtor:
+                            name: Acme Corp
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****5678'
+                              accountType: CHECKING
+                              routingNumber: '044000037'
+                          creditor:
+                            name: Vendor LLC
+                            partyType: BUSINESS
+                            account:
+                              identificationType: ACCOUNT_NUMBER
+                              identification: '****3210'
+                              accountType: CHECKING
+                              routingNumber: '021000021'
+                        additionalFields:
+                          returnFileId: ACH-RET-44102
+                      - transactionId: a1b2c3d4-e5f6-7890-abcd-ef1234567891
+                        paymentDirection: SEND
+                        paymentMethod:
+                          proprietary: INSTANT-PAY
+                        originalEndToEndId: E2E-INSTANT-2201
+                        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                        statusCode: SETTLED
+                        transactionStatus: ACCC
+                        resolvedRail: RTP
+                        amount:
+                          value: '250.00'
+                          currency: USD
+                          type: DEFAULT
+                        settlementAmount:
+                          value: '250.00'
+                          currency: USD
+                        chargesInformation: []
+                        totalAmount:
+                          value: '250.00'
+                          currency: USD
+                        paymentMethodDetails: {}
+                        additionalFields:
+                          networkMessageId: RTP-MSG-2201
+                    notFound: []
         '400':
           description: Malformed JSON or missing required headers
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: BAD_REQUEST
-                message: Malformed JSON or missing required request fields.
+                error:
+                  code: BAD_REQUEST
+                  message: Malformed JSON or missing required request fields.
         '401':
           description: Bearer token missing, expired, or malformed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INVALID_TOKEN
-                message: Bearer token missing, expired, or malformed.
+                error:
+                  code: INVALID_TOKEN
+                  message: Bearer token missing, expired, or malformed.
         '403':
           description: Missing required OAuth scope
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INSUFFICIENT_SCOPE
-                message: Token lacks the required OAuth scope.
+                error:
+                  code: INSUFFICIENT_SCOPE
+                  message: Token lacks the required OAuth scope.
         '422':
           description: Validation failure (empty list, more than 25 ids, or blank id)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: VALIDATION_ERROR
-                message: paymentIds must contain between 1 and 25 items.
+                error:
+                  code: VALIDATION_ERROR
+                  message: transactionIds must contain between 1 and 25 items.
         '500':
           description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INTERNAL_ERROR
-                message: Unexpected error; safe to retry with the same idempotency key.
+                error:
+                  code: INTERNAL_ERROR
+                  message: >-
+                    Unexpected error; safe to retry with the same correlationId
+                    and request body.
+        '502':
+          description: >-
+            Payment processor unreachable or returned a non-retryable upstream
+            error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
+              example:
+                error:
+                  code: FINTECH_PARTNER_UNAVAILABLE
+                  message: Payment processor is unavailable.
         '503':
           description: Service temporarily unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: SERVICE_UNAVAILABLE
-                message: Service temporarily unavailable.
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Service temporarily unavailable.
       x-position: 3
-  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/cancel:
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}/cancel:
     post:
       operationId: cancelPaymentV1
       summary: Cancel a payment
@@ -14523,9 +15334,10 @@ paths:
         **Use this endpoint to:**
 
 
-        - Submit a cancel instruction for a hub `paymentId`.
+        - Submit a cancel instruction for a hub `transactionId` (path only, not
+        a header).
 
-        - Retry safely with the same `X-Idempotency-Key` when appropriate.
+        - Retry safely with the same `correlationId` and body when appropriate.
 
 
         **Behavior and capabilities:**
@@ -14534,16 +15346,20 @@ paths:
         - HTTP `200` with `statusCode: SUBMITTED` acknowledges acceptance only —
         use **Retrieve a payment**
           for the current cancel outcome.
-        - Requires partner application and idempotency headers (same pattern as
+        - Requires `X-Client-App-Id` and `correlationId` (same tenant headers as
         **Initiate a payment**).
+
+        - `institutionId` follows the same optional gateway-injected pattern as
+        **Retrieve a payment** (example `00231` when sent).
       tags:
         - Payment Gateway Service
       parameters:
         - $ref: '#/components/parameters/OAuthV2Authorization'
-        - $ref: '#/components/parameters/CorrelationIdRequest1'
-        - $ref: '#/components/parameters/PaymentIdPath'
+        - $ref: '#/components/parameters/PaymentGatewayContentTypeRequest'
+        - $ref: '#/components/parameters/PaymentGatewayInstitutionIdRequest'
         - $ref: '#/components/parameters/PaymentGatewayClientAppIdRequest'
-        - $ref: '#/components/parameters/PaymentGatewayIdempotencyKeyRequest'
+        - $ref: '#/components/parameters/CorrelationIdRequest1'
+        - $ref: '#/components/parameters/TransactionIdPath'
       requestBody:
         required: false
         description: Optional cancel reason for audit and partner forwarding.
@@ -14551,7 +15367,14 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentGatewayCancelRequest'
-            example: {}
+            examples:
+              emptyBody:
+                summary: CancelWithoutOptionalReason
+                value: {}
+              withReason:
+                summary: CancelWithOptionalReason
+                value:
+                  reason: Customer requested cancel
       responses:
         '200':
           description: Cancel request accepted for processing (not cancel outcome)
@@ -14559,75 +15382,99 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentGatewayCancelResponse'
-              example:
-                paymentId: PMT-9F3A2B1C
-                statusCode: SUBMITTED
-                submittedAt: '2026-06-29T14:05:00Z'
+              examples:
+                submitted:
+                  summary: CancelAcceptedAllResponseFields
+                  value:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    statusCode: SUBMITTED
+                    submittedAt: '2026-06-29T14:05:00Z'
         '400':
           description: Malformed JSON or missing required headers
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: BAD_REQUEST
-                message: Malformed JSON or missing required request fields.
+                error:
+                  code: BAD_REQUEST
+                  message: Malformed JSON or missing required request fields.
         '401':
           description: Bearer token missing, expired, or malformed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INVALID_TOKEN
-                message: Bearer token missing, expired, or malformed.
+                error:
+                  code: INVALID_TOKEN
+                  message: Bearer token missing, expired, or malformed.
         '403':
           description: Missing required OAuth scope or institution entitlement
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INSUFFICIENT_SCOPE
-                message: Token lacks the required OAuth scope.
+                error:
+                  code: INSUFFICIENT_SCOPE
+                  message: Token lacks the required OAuth scope.
         '404':
           description: Payment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: PAYMENT_NOT_FOUND
-                message: Payment not found.
+                error:
+                  code: PAYMENT_NOT_FOUND
+                  message: Payment not found.
         '422':
           description: Schema or business-rule validation failure
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: VALIDATION_ERROR
-                message: paymentId must not be blank
+                error:
+                  code: VALIDATION_ERROR
+                  message: transactionId must not be blank
         '500':
           description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INTERNAL_ERROR
-                message: Unexpected error; safe to retry with the same idempotency key.
+                error:
+                  code: INTERNAL_ERROR
+                  message: >-
+                    Unexpected error; safe to retry with the same correlationId
+                    and request body.
+        '502':
+          description: >-
+            Payment processor unreachable or returned a non-retryable upstream
+            error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
+              example:
+                error:
+                  code: FINTECH_PARTNER_UNAVAILABLE
+                  message: Payment processor is unavailable.
         '503':
           description: Service temporarily unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: SERVICE_UNAVAILABLE
-                message: Service temporarily unavailable.
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Service temporarily unavailable.
       x-position: 4
-  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{paymentId}/status:
+  /db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status:
     post:
       operationId: updatePaymentStatusV1
       summary: Update payment status
@@ -14635,64 +15482,111 @@ paths:
         Reports a payment status transition from a fintech partner or processor
         to
 
-        `dbk-mm-payment-gatewayservice` using a **CloudEvents 1.0** envelope
-        (`attributes` + `data`).
+        `dbk-mm-payment-gatewayservice` using a **flat CloudEvents 1.0** JSON
+        document (`specversion`,
+
+        `type`, `id`, `source`, `time`, and `data`).
 
 
         **Use this endpoint to:**
 
 
-        - Post asynchronous payment status updates tied to a canonical
-        PaymentHub `paymentId`.
+        - Post asynchronous payment status updates tied to `data.transactionId`.
 
         - Propagate processor or partner sub-status and ISO transaction status
         codes.
 
-        - Correlate inbound events using CloudEvents `attributes.id` (echoed as
-        `ceId` when accepted).
+        - Correlate inbound events using CloudEvents `id` (echoed on the
+        acknowledgement when accepted).
 
 
         **Behavior and capabilities:**
 
 
-        - Path `paymentId` must match `data.paymentId`.
+        - HTTP `correlationId` is the partner trace header only; it is not
+        validated against `data.transactionId`.
 
-        - Accepts CloudEvents metadata including `idempotencykey` for
-        deduplication.
-
-        - Returns an acknowledgement with `received`, hub `statusCode`, and a
-        human-readable `message`.
+        - CloudEvents `type` must be consistent with `data.statusCode` (for
+        example
+          `com.candescent.payments.status.changed.v1` with `PROCESSING`).
+        - Returns an acknowledgement with `received`, hub `statusCode`, and
+        echoed `id` / `transactionId`.
       tags:
         - Payment Gateway Service
       parameters:
         - $ref: '#/components/parameters/OAuthV2Authorization'
+        - $ref: '#/components/parameters/PaymentGatewayStatusContentTypeRequest'
+        - $ref: '#/components/parameters/PaymentGatewayInstitutionIdRequest'
         - $ref: '#/components/parameters/CorrelationIdRequest1'
-        - $ref: '#/components/parameters/PaymentIdPath'
       requestBody:
         required: true
-        description: >
-          CloudEvents 1.0 envelope (`attributes` + `data`) reporting a payment
-          status transition.
-
-          Path `paymentId` must match `data.paymentId`.
+        description: Flat CloudEvents 1.0 document reporting a payment status transition.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentGatewayPaymentStatusRequest'
-            example:
-              attributes:
-                specversion: '1.0'
-                id: string
-                source: string
-                time: '2026-01-01T00:00:00Z'
-                idempotencykey: string
-              data:
-                paymentId: string
-                paymentDirection: SEND
-                paymentMethod:
-                  proprietary: ACH
-                statusCode: PROCESSING
-                transactionStatus: ACTC
+            examples:
+              minimal:
+                summary: RequiredFieldsOnlyDataOptionalsOmitted
+                value:
+                  specversion: '1.0'
+                  type: com.candescent.payments.status.changed.v1
+                  id: evt-minimal-7c21e4a0-000001
+                  source: /partner-integrations/PRT-7C21E4A0
+                  time: '2026-11-18T10:00:00Z'
+                  data:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    paymentMethod:
+                      proprietary: ACH
+                    statusCode: RECEIVED
+              allOptionals:
+                summary: AllOptionalStatusFieldsDataschemaAndData
+                value:
+                  specversion: '1.0'
+                  type: com.candescent.payments.status.changed.v1
+                  id: evt-7c21e4a0-000981
+                  source: /partner-integrations/PRT-7C21E4A0
+                  time: '2026-11-18T10:42:17Z'
+                  dataschema: https://schemas.candescent.com/payments/status/v1.json
+                  data:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: ACH
+                    originalEndToEndId: E2E-VENDOR-4471
+                    originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                    statusCode: PROCESSING
+                    subStatus: in_process
+                    transactionStatus: ACSP
+                    additionalFields:
+                      vendorPaymentStatus: FILE_SUBMITTED_TO_NACHA
+                      railTraceId: NACHA-BATCH-8842-SEQ-17
+              returned:
+                summary: StatusReasonInformationPopulatedReturned
+                value:
+                  specversion: '1.0'
+                  type: com.candescent.payments.status.returned.v1
+                  id: evt-return-7c21e4a0-001024
+                  source: /partner-integrations/PRT-7C21E4A0
+                  time: '2026-11-19T09:15:00Z'
+                  dataschema: https://schemas.candescent.com/payments/status/v1.json
+                  data:
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    paymentDirection: SEND
+                    paymentMethod:
+                      proprietary: ACH
+                    originalEndToEndId: E2E-VENDOR-4471
+                    originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+                    statusCode: RETURNED
+                    subStatus: insufficient_funds
+                    transactionStatus: RJCT
+                    statusReasonInformation:
+                      code: R02
+                      proprietary: ACCOUNT_CLOSED
+                      message: Account closed.
+                    additionalFields:
+                      vendorPaymentStatus: RETURN_FILE_PROCESSED
+                      railTraceId: NACHA-BATCH-8842-SEQ-42
       responses:
         '200':
           description: Status update accepted
@@ -14700,68 +15594,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentGatewayPaymentStatusResponse'
-              example:
-                ceId: EVT-C8F2D3A0
-                paymentId: PMT-9F3A2B1C
-                received: true
-                statusCode: PROCESSING
-                message: Successfully posted payment status
+              examples:
+                allOptionals:
+                  summary: AckWithOptionalEchoedStatusCode
+                  value:
+                    id: evt-7c21e4a0-000981
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    received: true
+                    statusCode: PROCESSING
+                returnedAck:
+                  summary: AckForReturnedStatusUpdate
+                  value:
+                    id: evt-return-7c21e4a0-001024
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    received: true
+                    statusCode: RETURNED
         '400':
-          description: Malformed JSON or missing required headers
+          description: Malformed JSON or missing headers on the status request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
-              example:
-                code: BAD_REQUEST
-                message: Malformed JSON or missing required request fields.
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
+              examples:
+                BadRequest:
+                  summary: BadRequest
+                  value:
+                    error:
+                      code: BAD_REQUEST
+                      message: Malformed JSON or missing required request fields.
         '401':
           description: Bearer token missing, expired, or malformed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INVALID_TOKEN
-                message: Bearer token missing, expired, or malformed.
+                error:
+                  code: INVALID_TOKEN
+                  message: Bearer token missing, expired, or malformed.
         '403':
           description: Missing required OAuth scope
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INSUFFICIENT_SCOPE
-                message: Token lacks the required OAuth scope.
+                error:
+                  code: INSUFFICIENT_SCOPE
+                  message: Token lacks the required OAuth scope.
         '409':
           description: >-
-            Business conflict (for example paymentId mismatch or invalid
-            transition)
+            Business-rule rejection on the status payload (event accepted
+            syntactically but not applied)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
-              example:
-                code: PAYMENT_ID_MISMATCH
-                message: Path paymentId does not match data.paymentId.
+                $ref: '#/components/schemas/PaymentGatewayPaymentStatusResponse'
+              examples:
+                TypeStatusMismatch:
+                  summary: TypeStatusMismatch
+                  value:
+                    id: evt-7c21e4a0-000981
+                    transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+                    received: false
+                    error:
+                      code: CE_TYPE_STATUS_MISMATCH
+                      message: type must be consistent with data.statusCode
         '422':
           description: Schema or business-rule validation failure
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: VALIDATION_ERROR
-                message: attributes.idempotencykey must not be blank
+                error:
+                  code: VALIDATION_ERROR
+                  message: type is required
         '500':
           description: Unexpected server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse1'
+                $ref: '#/components/schemas/PaymentGatewayServiceError'
               example:
-                code: INTERNAL_ERROR
-                message: Unexpected error processing status update.
+                error:
+                  code: INTERNAL_ERROR
+                  message: Unexpected error processing status update.
       x-position: 5
   /v1/alert-templates:
     get:
@@ -20742,6 +21660,90 @@ paths:
         '504':
           $ref: '#/components/responses/MxSsoGatewayTimeout'
       x-position: 3
+  /db-rt-call-status/v1/call-status:
+    post:
+      tags:
+        - Call Status
+      operationId: reportCallStatusV1
+      summary: Report call status
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: >-
+            Bearer access token from the Candescent Okta client-credentials
+            token endpoint.
+          schema:
+            type: string
+            example: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9
+        - name: correlationId
+          in: header
+          required: true
+          description: UUID used to trace and correlate this request.
+          schema:
+            type: string
+            format: uuid
+            example: f8187c63-678f-4f0c-9263-46723794661a
+      description: >
+        Call this once you know whether an agent will take the call.
+
+
+        - `ACCEPTED`: the consumer stays connected and waits for the agent.
+        Next, open
+          Teller UI with `CSP.RemoteTeller.AcceptCall` using the same `callIdentifier`.
+        - `NOT ACCEPTED`: Candescent ends the consumer's request for assistance.
+        Send
+          `reason` `NO_AVAILABLE_TELLERS` so the ITM tells the consumer no teller is
+          available. Do not open Teller UI for this call.
+
+        Retrying the same request is safe for the consumer, but the status may
+        be
+
+        recorded more than once.
+      requestBody:
+        required: true
+        description: Routing decision for the ITM assistance call.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallStatusRequest'
+            examples:
+              accepted:
+                summary: AgentAccepted
+                value:
+                  dateTime: '2025-07-30T10:49:00Z'
+                  publishedBy: YourContactCenter
+                  tenantId: tenant1
+                  callIdentifier: 550e8400-e29b-41d4-a716-446655440000
+                  status: ACCEPTED
+              notAccepted:
+                summary: NoAgentAvailable
+                value:
+                  dateTime: '2025-07-30T10:49:00Z'
+                  publishedBy: YourContactCenter
+                  tenantId: tenant1
+                  callIdentifier: 550e8400-e29b-41d4-a716-446655440000
+                  status: NOT ACCEPTED
+                  reason: NO_AVAILABLE_TELLERS
+      responses:
+        '200':
+          description: The status was recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallStatusResponse'
+              example:
+                success: true
+                message: Call status recorded successfully
+        '400':
+          description: >-
+            The request body is invalid, for example a missing field or an
+            unrecognised `status`. Empty body.
+        '403':
+          description: The token is missing, invalid or expired. Empty body.
+        '500':
+          description: Candescent could not process the request. You can retry. Empty body.
+      x-position: 1
 components:
   schemas:
     RequestTraceId:
@@ -32872,28 +33874,54 @@ components:
         - ZMK
         - ZRZ
         - ZWD
-    ErrorResponse1:
+    PaymentGatewayServiceErrorBody:
       type: object
       description: >
-        Standard error object containing an application-specific error code and
-        a descriptive message
+        Application error `code` and `message`. Same field semantics as the
+        shared portal
 
-        explaining the issue.
+        `ErrorResponse` in `candescent-di-base-api.yaml` (flat `code` /
+        `message` at the document root
+
+        on most Money Movement APIs).
       required:
         - code
         - message
-      properties:
-        code:
-          type: string
-          description: Application-specific error code.
-          example: BAD_REQUEST
-        message:
-          type: string
-          description: Detailed description of the error.
-          example: Malformed JSON or missing required request fields.
       example:
         code: BAD_REQUEST
         message: Malformed JSON or missing required request fields.
+      properties:
+        code:
+          type: string
+          description: Application-specific error code (Super API catalog).
+          example: BAD_REQUEST
+        message:
+          type: string
+          description: Human-readable error message.
+          example: Malformed JSON or missing required request fields.
+    PaymentGatewayServiceError:
+      type: object
+      description: >
+        HTTP error body for `dbk-mm-payment-gatewayservice` (`SuperApiError`,
+        api-doc `error.yml`).
+
+        Unlike the shared flat `ErrorResponse`, Payment Gateway nests the same
+        `code` and `message`
+
+        under a top-level `error` property. After OpenAPI merge into
+        `candescent-di-api.yaml`, this
+
+        schema is named explicitly so it does not collide with the base
+        `ErrorResponse` component.
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/PaymentGatewayServiceErrorBody'
+      example:
+        error:
+          code: BAD_REQUEST
+          message: Malformed JSON or missing required request fields.
     PaymentGatewayIsoExternalStatus:
       type: string
       description: >
@@ -32927,6 +33955,7 @@ components:
       description: Canonical PaymentHub status code on status update events.
       enum:
         - RECEIVED
+        - VALIDATED
         - PENDING_REVIEW
         - APPROVED
         - SCHEDULED
@@ -32963,8 +33992,9 @@ components:
         - proprietary
       properties:
         code:
-          type: string
-          nullable: true
+          type:
+            - string
+            - 'null'
           description: >
             Optional ISO 20022 external payment method code when the hub
             supplies one (for example
@@ -33012,11 +34042,14 @@ components:
           example: 1
       example:
         messageId: MSG-20261015-00042
-        creationDateTime: '2026-10-15T14:30:00Z'
+        creationDateTime: '2026-10-15T09:30:00Z'
         numberOfTransactions: 1
     PaymentGatewayPartyAccount:
       type: object
       description: Account identification for a debtor or creditor party.
+      required:
+        - identificationType
+        - identification
       properties:
         identificationType:
           type: string
@@ -33030,11 +34063,59 @@ components:
           type: string
           description: Account type qualifier from the hub model.
           example: string
+        name:
+          type: string
+          description: Optional account display name.
+          example: Acme Operating
+        routingNumber:
+          type: string
+          description: Optional ABA routing number (ACH / domestic).
+          example: '044000037'
+      example:
+        identificationType: ACCOUNT_NUMBER
+        identification: '0012345678'
+        accountType: CHECKING
+    PaymentGatewayPostalAddress:
+      type: object
+      description: Optional postal address on a party.
       required: []
-      example: {}
+      properties:
+        line1:
+          type: string
+          description: First address line.
+          example: 500 Industrial Pkwy
+        line2:
+          type: string
+          description: Second address line.
+          example: Suite 400
+        city:
+          type: string
+          description: City name.
+          example: Columbus
+        state:
+          type: string
+          description: State or province code.
+          example: OH
+        postalCode:
+          type: string
+          description: Postal or ZIP code.
+          example: '43215'
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code.
+          example: US
+      example:
+        line1: 500 Industrial Pkwy
+        city: Columbus
+        state: OH
+        postalCode: '43215'
+        country: US
     PaymentGatewayParty:
       type: object
       description: Debtor or creditor party on a payment instruction.
+      required:
+        - name
+        - account
       properties:
         name:
           type: string
@@ -33044,124 +34125,42 @@ components:
           type: string
           description: Party type (for example BUSINESS or INDIVIDUAL).
           example: string
+        identification:
+          type: string
+          description: Optional party identifier (for example LEI or tax id).
+          example: string
         account:
           $ref: '#/components/schemas/PaymentGatewayPartyAccount'
-      required: []
-      example: {}
-    PaymentGatewayPaymentServiceAgent:
-      type: object
-      description: >-
-        ISO 20022 DebtorAgent/CreditorAgent
-        (BranchAndFinancialInstitutionIdentification) — identifies the debtor’s
-        or creditor’s financial institution agent.
-      properties:
-        financialInstitutionId:
-          type: object
-          description: >-
-            Financial institution identifier (BIC and/or clearing-system member
-            id).
-          properties:
-            bicfi:
-              type: string
-              description: BICFI (ISO 9362) when the rail uses SWIFT/BIC.
-              example: CHASUS33
-            clearingSystemMemberIdentification:
-              type: object
-              description: >-
-                National clearing-system routing when used instead of or with
-                BIC.
-              properties:
-                clearingSystemId:
-                  type: string
-                  description: Clearing system code (for example USABA).
-                  example: USABA
-                memberId:
-                  type: string
-                  description: Member id in that clearing system (for example ABA routing).
-                  example: '021000021'
-              required: []
-              example: {}
-          required: []
-          example: {}
-        branchCode:
-          type: string
-          description: Optional branch identification when required by the hub.
-          example: '0001'
-        name:
-          type: string
-          description: >-
-            Agent financial institution name when supplied for display or
-            validation.
-          example: JPMorgan Chase Bank NA
-      required: []
-      example: {}
-    PaymentGatewayIntermediaryBank:
-      type: object
-      description: >-
-        Intermediary financial institution between ordering and beneficiary
-        institutions (typical for international wires). Rail rules determine
-        which fields apply.
-      properties:
-        bicfi:
-          type: string
-          description: Intermediary BICFI when identified by SWIFT/BIC.
-          example: BOFAUS3N
-        name:
-          type: string
-          description: Intermediary institution name.
-          example: Bank of America NA
-        country:
-          type: string
-          description: ISO 3166-1 alpha-2 country code when present.
-          example: US
-        routingNumber:
-          type: string
-          description: >-
-            Domestic routing or national bank id when the intermediary is
-            domestic.
-          example: '026009593'
-      required: []
-      example: {}
-    PaymentGatewayMandateInformation:
-      type: object
-      description: >-
-        Mandate-related data (ISO 20022 MandateRelatedInformation) for
-        direct-debit or scheme-mandated rails when the hub requires it.
-      properties:
-        mandateId:
-          type: string
-          description: Unique mandate reference agreed between creditor and debtor.
-          example: MND-2026-ACME-000884
-        signatureDate:
-          type: string
-          format: date
-          description: Date the mandate was signed or became effective.
-          example: '2026-01-05'
-        electronicSignatureIndicator:
-          type: boolean
-          description: True when the mandate was signed electronically.
-          example: false
-        creditorSchemeIdentification:
-          type: object
-          description: Creditor scheme identifier when mandated by the payment scheme.
-          properties:
-            schemeName:
-              type: string
-              example: SEPA
-            creditorSchemeId:
-              type: string
-              example: DE98ZZZ09999999999
-          required: []
-          example: {}
-      required: []
-      example: {}
+        address:
+          $ref: '#/components/schemas/PaymentGatewayPostalAddress'
+      example:
+        name: Acme Corp
+        partyType: BUSINESS
+        account:
+          identificationType: ACCOUNT_NUMBER
+          identification: '0012345678'
+          accountType: CHECKING
     PaymentGatewayTransactionInstruction:
       type: object
-      description: Payment instruction; rail-specific fields may apply beyond this outline.
+      description: >
+        Payment instruction aligned with Super API v2.2
+        (`payments-request-v2.2.json`); additional
+
+        rail-specific fields may apply.
+      required:
+        - paymentIdentification
+        - amount
+        - paymentMethod
+        - debtor
+        - debtorAgent
+        - creditor
+        - creditorAgent
       properties:
         paymentIdentification:
           type: object
-          description: ISO 20022 payment identification references on the instruction.
+          description: Payment identification references.
+          required:
+            - endToEndId
           properties:
             instructionId:
               type: string
@@ -33171,15 +34170,20 @@ components:
               type: string
               description: End-to-end identifier.
               example: string
-            transactionId:
+            uetr:
               type: string
-              description: Transaction identifier.
-              example: string
-          required: []
-          example: {}
+              format: uuid
+              description: Optional UETR when assigned.
+              example: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+          example:
+            endToEndId: E2E-INVOICE-88412
+            instructionId: INSTR-0001
         amount:
           type: object
           description: Instructed amount.
+          required:
+            - value
+            - currency
           properties:
             value:
               type: string
@@ -33193,8 +34197,66 @@ components:
               type: string
               description: Amount type qualifier.
               example: string
-          required: []
-          example: {}
+          example:
+            value: '1500.00'
+            currency: USD
+            type: DEFAULT
+        chargesInformation:
+          type: array
+          description: Optional en-route or instructed charges.
+          items:
+            type: object
+            description: Single charge line (amount, bearer, and agent).
+            required: []
+            example:
+              bearer: SHA
+            properties:
+              amount:
+                type: object
+                description: Instructed charge amount.
+                required: []
+                example:
+                  value: '35.00'
+                  currency: USD
+                properties:
+                  value:
+                    type: string
+                    description: Charge amount as a decimal string.
+                    example: '35.00'
+                  currency:
+                    type: string
+                    description: ISO 4217 currency code.
+                    example: USD
+              type:
+                type: object
+                description: Charge type qualifier.
+                required: []
+                example:
+                  code: COMM
+                properties:
+                  code:
+                    type: string
+                    description: ISO charge type code.
+                    example: COMM
+                  proprietary:
+                    type:
+                      - string
+                      - 'null'
+                    description: Proprietary charge label when used.
+                    example: BRKF
+              bearer:
+                type: string
+                description: Party bearing the charge.
+                enum:
+                  - OUR
+                  - SHA
+                  - BEN
+                example: OUR
+              agent:
+                type: string
+                description: Agent role that bears the charge.
+                example: DEBTOR_AGENT
+          example: []
         requestedSettlementDate:
           type: string
           format: date
@@ -33218,20 +34280,108 @@ components:
           example: {}
         debtor:
           $ref: '#/components/schemas/PaymentGatewayParty'
+        debtorAgent:
+          type: object
+          description: Debtor agent (required per v2.2; typical for INT-WIRE).
+          required:
+            - financialInstitutionId
+          properties:
+            financialInstitutionId:
+              type: object
+              description: Debtor financial institution identifier.
+              required: []
+              properties:
+                name:
+                  type: string
+                  description: Financial institution name.
+                  example: Acme Business Bank
+                memberId:
+                  type: string
+                  description: Clearing-system member id.
+                  example: '044000037'
+                bic:
+                  type: string
+                  description: Optional BIC when the rail uses SWIFT identification.
+                  example: CHASUS33
+              example:
+                name: Acme Business Bank
+                memberId: '044000037'
+          example:
+            financialInstitutionId:
+              name: Acme Business Bank
+              memberId: '044000037'
         creditor:
           $ref: '#/components/schemas/PaymentGatewayParty'
-        debtorAgent:
-          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
         creditorAgent:
-          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
+          type: object
+          description: Creditor agent (required per v2.2; typical for INT-WIRE).
+          required:
+            - financialInstitutionId
+          properties:
+            financialInstitutionId:
+              type: object
+              description: Creditor financial institution identifier.
+              required: []
+              properties:
+                name:
+                  type: string
+                  description: Financial institution name.
+                  example: Bank of China
+                memberId:
+                  type: string
+                  description: Clearing-system member id.
+                  example: BKCHCNBJ
+                bic:
+                  type: string
+                  description: Optional BIC when the rail uses SWIFT identification.
+                  example: BKCHCNBJ
+              example:
+                name: Bank of China
+                memberId: BKCHCNBJ
+          example:
+            financialInstitutionId:
+              name: Bank of China
+              memberId: BKCHCNBJ
         ultimateDebtor:
           $ref: '#/components/schemas/PaymentGatewayParty'
         ultimateCreditor:
           $ref: '#/components/schemas/PaymentGatewayParty'
         intermediaryBank:
-          $ref: '#/components/schemas/PaymentGatewayIntermediaryBank'
-        mandateInformation:
-          $ref: '#/components/schemas/PaymentGatewayMandateInformation'
+          type: array
+          description: Optional correspondent / intermediary banks (wires).
+          example: []
+          items:
+            type: object
+            description: Correspondent or intermediary institution on the wire path.
+            required: []
+            example:
+              sequence: 1
+              name: Correspondent Bank NA
+            properties:
+              sequence:
+                type: integer
+                description: Ordering sequence along the wire path.
+                example: 1
+              name:
+                type: string
+                description: Intermediary institution name.
+                example: Correspondent Bank NA
+              routingNumber:
+                type: string
+                description: Domestic routing number when applicable.
+                example: '021000021'
+              bankCode:
+                type: string
+                description: SWIFT or national bank code when applicable.
+                example: CHASUS33
+              bankType:
+                type: string
+                description: Hub intermediary classification.
+                example: CORRESPONDENT
+              account:
+                $ref: '#/components/schemas/PaymentGatewayPartyAccount'
+              address:
+                $ref: '#/components/schemas/PaymentGatewayPostalAddress'
         remittanceInformation:
           type: object
           description: Remittance details.
@@ -33242,8 +34392,164 @@ components:
               example: string
           required: []
           example: {}
-      required: []
-      example: {}
+        mandateRelatedInformation:
+          type: object
+          description: Optional on COLLECT; must be absent on SEND.
+          required: []
+          example:
+            mandateId: MND-2025-8841
+            dateOfSignature: '2025-06-01'
+          properties:
+            mandateId:
+              type: string
+              description: Mandate reference for COLLECT / direct debit.
+              example: MND-2025-8841
+            dateOfSignature:
+              type: string
+              format: date
+              description: Date the mandate was signed.
+              example: '2025-06-01'
+            authorizationType:
+              type: string
+              description: Authorization model for the mandate.
+              example: ONE_OFF
+            frequency:
+              type: string
+              description: Recurrence frequency when applicable.
+              example: MONTHLY
+        paymentMethodDetails:
+          type: object
+          description: >-
+            Rail-specific optional parameters (ACH secCode, wire, bill-pay,
+            etc.).
+          additionalProperties: true
+          required: []
+          example:
+            secCode: COMMERCIAL_CCD
+        additionalFields:
+          type: object
+          description: Open extension for partner-specific initiation data.
+          additionalProperties: true
+          required: []
+          example:
+            internalRef: AP-2026-88412
+      example:
+        paymentIdentification:
+          instructionId: INSTR-0001
+          endToEndId: E2E-INVOICE-88412
+          uetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+        amount:
+          value: '25000.00'
+          currency: USD
+          type: DEFAULT
+        chargesInformation:
+          - amount:
+              value: '35.00'
+              currency: USD
+            type:
+              code: COMM
+            bearer: OUR
+            agent: DEBTOR_AGENT
+          - amount:
+              value: '20.00'
+              currency: USD
+            type:
+              code: BRKF
+            bearer: SHA
+            agent: INTERMEDIARY_AGENT
+        requestedSettlementDate: '2026-10-16'
+        paymentMethod:
+          proprietary: INT-WIRE
+        purpose:
+          code: SUPP
+          description: Supplier invoice 88412 settlement
+        debtor:
+          name: Acme Manufacturing Inc
+          partyType: BUSINESS
+          account:
+            identificationType: ACCOUNT_NUMBER
+            identification: '0012345678'
+            accountType: CHECKING
+            name: Acme Operating
+          address:
+            line1: 500 Industrial Pkwy
+            line2: Suite 400
+            city: Columbus
+            state: OH
+            postalCode: '43215'
+            country: US
+        debtorAgent:
+          financialInstitutionId:
+            name: Acme Business Bank
+            memberId: '044000037'
+        creditor:
+          name: Shenzhen Components Ltd
+          partyType: BUSINESS
+          account:
+            identificationType: IBAN
+            identification: DE89370400440532013000
+            accountType: CHECKING
+            name: SCL Receivables
+          address:
+            line1: 88 Nanshan Rd
+            city: Shenzhen
+            state: Guangdong
+            postalCode: '518000'
+            country: CN
+        creditorAgent:
+          financialInstitutionId:
+            name: Bank of China
+            memberId: BKCHCNBJ
+            bic: BKCHCNBJ
+        ultimateDebtor:
+          name: Acme Global Holdings LLC
+          partyType: BUSINESS
+          identification: LEI-5493001KJTIIGC8Y1R12
+          account:
+            identificationType: ACCOUNT_NUMBER
+            identification: '0099887766'
+            accountType: CHECKING
+          address:
+            line1: 1 Corporate Plaza
+            city: Wilmington
+            state: DE
+            postalCode: '19801'
+            country: US
+        ultimateCreditor:
+          name: Shenzhen Components Group
+          partyType: BUSINESS
+          identification: CN-TAX-91440300MA5
+          account:
+            identificationType: IBAN
+            identification: DE89370400440532013000
+            accountType: CHECKING
+          address:
+            line1: 88 Nanshan Rd
+            city: Shenzhen
+            state: Guangdong
+            postalCode: '518000'
+            country: CN
+        intermediaryBank:
+          - sequence: 1
+            name: Correspondent Bank NA
+            routingNumber: '021000021'
+            bankCode: CHASUS33
+            bankType: CORRESPONDENT
+            account:
+              identificationType: ACCOUNT_NUMBER
+              identification: '4455667788'
+              routingNumber: '021000021'
+            address:
+              line1: 270 Park Ave
+              city: New York
+              state: NY
+              postalCode: '10017'
+              country: US
+        remittanceInformation:
+          unstructured: Invoice 88412; PO 7120; contract C-4471
+        paymentMethodDetails: {}
+        additionalFields:
+          internalRef: AP-2026-88412
     PaymentGatewayPaymentRequest:
       type: object
       description: >-
@@ -33278,41 +34584,245 @@ components:
             $ref: '#/components/schemas/PaymentGatewayTransactionInstruction'
           example:
             - paymentIdentification:
+                instructionId: INSTR-0001
                 endToEndId: E2E-INVOICE-88412
+                uetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
               amount:
-                value: '1500.00'
+                value: '25000.00'
                 currency: USD
                 type: DEFAULT
+              chargesInformation:
+                - amount:
+                    value: '35.00'
+                    currency: USD
+                  type:
+                    code: COMM
+                  bearer: OUR
+                  agent: DEBTOR_AGENT
+                - amount:
+                    value: '20.00'
+                    currency: USD
+                  type:
+                    code: BRKF
+                  bearer: SHA
+                  agent: INTERMEDIARY_AGENT
+              requestedSettlementDate: '2026-10-16'
               paymentMethod:
                 proprietary: INT-WIRE
+              purpose:
+                code: SUPP
+                description: Supplier invoice 88412 settlement
               debtor:
-                name: Acme Corp
+                name: Acme Manufacturing Inc
                 partyType: BUSINESS
+                account:
+                  identificationType: ACCOUNT_NUMBER
+                  identification: '0012345678'
+                  accountType: CHECKING
+                  name: Acme Operating
+                address:
+                  line1: 500 Industrial Pkwy
+                  line2: Suite 400
+                  city: Columbus
+                  state: OH
+                  postalCode: '43215'
+                  country: US
+              debtorAgent:
+                financialInstitutionId:
+                  name: Acme Business Bank
+                  memberId: '044000037'
               creditor:
-                name: Global Supplies Ltd
+                name: Shenzhen Components Ltd
                 partyType: BUSINESS
+                account:
+                  identificationType: IBAN
+                  identification: DE89370400440532013000
+                  accountType: CHECKING
+                  name: SCL Receivables
+                address:
+                  line1: 88 Nanshan Rd
+                  city: Shenzhen
+                  state: Guangdong
+                  postalCode: '518000'
+                  country: CN
+              creditorAgent:
+                financialInstitutionId:
+                  name: Bank of China
+                  memberId: BKCHCNBJ
+                  bic: BKCHCNBJ
+              ultimateDebtor:
+                name: Acme Global Holdings LLC
+                partyType: BUSINESS
+                identification: LEI-5493001KJTIIGC8Y1R12
+                account:
+                  identificationType: ACCOUNT_NUMBER
+                  identification: '0099887766'
+                  accountType: CHECKING
+                address:
+                  line1: 1 Corporate Plaza
+                  city: Wilmington
+                  state: DE
+                  postalCode: '19801'
+                  country: US
+              ultimateCreditor:
+                name: Shenzhen Components Group
+                partyType: BUSINESS
+                identification: CN-TAX-91440300MA5
+                account:
+                  identificationType: IBAN
+                  identification: DE89370400440532013000
+                  accountType: CHECKING
+                address:
+                  line1: 88 Nanshan Rd
+                  city: Shenzhen
+                  state: Guangdong
+                  postalCode: '518000'
+                  country: CN
+              intermediaryBank:
+                - sequence: 1
+                  name: Correspondent Bank NA
+                  routingNumber: '021000021'
+                  bankCode: CHASUS33
+                  bankType: CORRESPONDENT
+                  account:
+                    identificationType: ACCOUNT_NUMBER
+                    identification: '4455667788'
+                    routingNumber: '021000021'
+                  address:
+                    line1: 270 Park Ave
+                    city: New York
+                    state: NY
+                    postalCode: '10017'
+                    country: US
+              remittanceInformation:
+                unstructured: Invoice 88412; PO 7120; contract C-4471
+              paymentMethodDetails: {}
+              additionalFields:
+                internalRef: AP-2026-88412
       example:
         userId: USR-88210
         paymentDirection: SEND
         groupHeader:
           messageId: MSG-20261015-00042
-          creationDateTime: '2026-10-15T14:30:00Z'
+          creationDateTime: '2026-10-15T09:30:00Z'
           numberOfTransactions: 1
         transactions:
           - paymentIdentification:
+              instructionId: INSTR-0001
               endToEndId: E2E-INVOICE-88412
+              uetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
             amount:
-              value: '1500.00'
+              value: '25000.00'
               currency: USD
               type: DEFAULT
+            chargesInformation:
+              - amount:
+                  value: '35.00'
+                  currency: USD
+                type:
+                  code: COMM
+                bearer: OUR
+                agent: DEBTOR_AGENT
+              - amount:
+                  value: '20.00'
+                  currency: USD
+                type:
+                  code: BRKF
+                bearer: SHA
+                agent: INTERMEDIARY_AGENT
+            requestedSettlementDate: '2026-10-16'
             paymentMethod:
               proprietary: INT-WIRE
+            purpose:
+              code: SUPP
+              description: Supplier invoice 88412 settlement
             debtor:
-              name: Acme Corp
+              name: Acme Manufacturing Inc
               partyType: BUSINESS
+              account:
+                identificationType: ACCOUNT_NUMBER
+                identification: '0012345678'
+                accountType: CHECKING
+                name: Acme Operating
+              address:
+                line1: 500 Industrial Pkwy
+                line2: Suite 400
+                city: Columbus
+                state: OH
+                postalCode: '43215'
+                country: US
+            debtorAgent:
+              financialInstitutionId:
+                name: Acme Business Bank
+                memberId: '044000037'
             creditor:
-              name: Global Supplies Ltd
+              name: Shenzhen Components Ltd
               partyType: BUSINESS
+              account:
+                identificationType: IBAN
+                identification: DE89370400440532013000
+                accountType: CHECKING
+                name: SCL Receivables
+              address:
+                line1: 88 Nanshan Rd
+                city: Shenzhen
+                state: Guangdong
+                postalCode: '518000'
+                country: CN
+            creditorAgent:
+              financialInstitutionId:
+                name: Bank of China
+                memberId: BKCHCNBJ
+                bic: BKCHCNBJ
+            ultimateDebtor:
+              name: Acme Global Holdings LLC
+              partyType: BUSINESS
+              identification: LEI-5493001KJTIIGC8Y1R12
+              account:
+                identificationType: ACCOUNT_NUMBER
+                identification: '0099887766'
+                accountType: CHECKING
+              address:
+                line1: 1 Corporate Plaza
+                city: Wilmington
+                state: DE
+                postalCode: '19801'
+                country: US
+            ultimateCreditor:
+              name: Shenzhen Components Group
+              partyType: BUSINESS
+              identification: CN-TAX-91440300MA5
+              account:
+                identificationType: IBAN
+                identification: DE89370400440532013000
+                accountType: CHECKING
+              address:
+                line1: 88 Nanshan Rd
+                city: Shenzhen
+                state: Guangdong
+                postalCode: '518000'
+                country: CN
+            intermediaryBank:
+              - sequence: 1
+                name: Correspondent Bank NA
+                routingNumber: '021000021'
+                bankCode: CHASUS33
+                bankType: CORRESPONDENT
+                account:
+                  identificationType: ACCOUNT_NUMBER
+                  identification: '4455667788'
+                  routingNumber: '021000021'
+                address:
+                  line1: 270 Park Ave
+                  city: New York
+                  state: NY
+                  postalCode: '10017'
+                  country: US
+            remittanceInformation:
+              unstructured: Invoice 88412; PO 7120; contract C-4471
+            paymentMethodDetails: {}
+            additionalFields:
+              internalRef: AP-2026-88412
     PaymentGatewayPaymentResponse:
       type: object
       description: >-
@@ -33360,20 +34870,24 @@ components:
             groupStatusCode: SCHEDULED
         transactionInformationAndStatus:
           type: array
-          description: Per-transaction status including canonical paymentId.
+          description: Per-transaction status including canonical transactionId.
           items:
             type: object
             description: Transaction-level status details.
-            required: []
+            required:
+              - transactionId
+              - statusCode
             properties:
               originalEndToEndId:
                 type: string
                 description: End-to-end identifier from the initiation request.
                 example: E2E-INVOICE-88412
-              paymentId:
+              transactionId:
                 type: string
-                description: PaymentHub canonical payment identifier.
-                example: PMT-9F3A2B1C
+                description: >-
+                  Gateway-issued transaction identifier (Super API v2.2 wire
+                  name).
+                example: eec4d89f-143f-4265-b816-56f648707c5f
               statusCode:
                 $ref: '#/components/schemas/PaymentGatewayCanonicalStatusCode'
               transactionStatus:
@@ -33386,15 +34900,16 @@ components:
                 example: {}
             example:
               originalEndToEndId: E2E-INVOICE-88412
-              paymentId: PMT-9F3A2B1C
+              transactionId: eec4d89f-143f-4265-b816-56f648707c5f
               statusCode: SCHEDULED
               transactionStatus: ACTC
           example:
             - originalEndToEndId: E2E-INVOICE-88412
-              paymentId: PMT-9F3A2B1C
+              transactionId: eec4d89f-143f-4265-b816-56f648707c5f
               statusCode: SCHEDULED
               transactionStatus: ACTC
       example:
+        userId: USR-88210
         paymentDirection: SEND
         originalGroupInformationAndStatus:
           originalMessageId: MSG-20261015-00042
@@ -33403,25 +34918,290 @@ components:
           groupStatusCode: SCHEDULED
         transactionInformationAndStatus:
           - originalEndToEndId: E2E-INVOICE-88412
-            paymentId: PMT-9F3A2B1C
+            transactionId: eec4d89f-143f-4265-b816-56f648707c5f
             statusCode: SCHEDULED
             transactionStatus: ACTC
+    PaymentGatewayCurrencyAmount:
+      type: object
+      description: Monetary amount with ISO 4217 currency (no amount-type qualifier).
+      required:
+        - value
+        - currency
+      properties:
+        value:
+          type: string
+          description: Amount value as a decimal string.
+          example: '1500.00'
+        currency:
+          type: string
+          description: ISO 4217 currency code.
+          minLength: 3
+          maxLength: 3
+          example: USD
+      example:
+        value: '1500.00'
+        currency: USD
+    PaymentGatewayPaymentDetailInstructedAmount:
+      type: object
+      description: >-
+        Instructed amount — the reference point for settlement and total
+        amounts.
+      required:
+        - value
+        - currency
+      properties:
+        value:
+          type: string
+          description: Amount value as a decimal string.
+          example: '1500.00'
+        currency:
+          type: string
+          description: ISO 4217 currency code.
+          minLength: 3
+          maxLength: 3
+          example: USD
+        type:
+          type: string
+          description: Amount type qualifier from the hub model.
+          enum:
+            - DEFAULT
+            - PRINCIPLE-ONLY
+            - INTEREST-ONLY
+            - PRINCIPLE_AND_INTEREST
+            - STATEMENT_BALANCE
+            - MIN_DUE
+            - REGULAR
+            - TOTAL
+          example: DEFAULT
+      example:
+        value: '1500.00'
+        currency: USD
+        type: DEFAULT
+    PaymentGatewayStatusReasonInformation:
+      type:
+        - object
+        - 'null'
+      description: >-
+        Populated on rejection, return, or NOC; ISO external status reason or
+        NACHA code.
+      required: []
+      properties:
+        code:
+          type: string
+          description: External status reason code.
+          example: R02
+        subcode:
+          type: string
+          description: Optional proprietary or scheme subcode.
+          example: ACCOUNT_CLOSED
+        message:
+          type: string
+          description: Human-readable reason text.
+          example: Account closed.
+      example:
+        code: R02
+        subcode: ACCOUNT_CLOSED
+        message: Account closed.
+    PaymentGatewayChargeInformation:
+      type: object
+      description: Fee or charge line associated with the payment.
+      required:
+        - amount
+        - bearer
+      properties:
+        amount:
+          $ref: '#/components/schemas/PaymentGatewayCurrencyAmount'
+        type:
+          type: object
+          description: Charge type (ISO code and/or proprietary label).
+          required: []
+          example:
+            code: COMM
+          properties:
+            code:
+              type:
+                - string
+                - 'null'
+              description: ISO external charge type code.
+              example: COMM
+            proprietary:
+              type:
+                - string
+                - 'null'
+              description: Proprietary charge type when used.
+              example: NETWORK_FEE
+        bearer:
+          type: string
+          description: Party that bears the charge (OUR, BEN, SHA).
+          enum:
+            - OUR
+            - BEN
+            - SHA
+          example: SHA
+        agent:
+          type:
+            - string
+            - 'null'
+          description: Agent associated with the charge when reported.
+          enum:
+            - DEBTOR_AGENT
+            - CREDITOR_AGENT
+            - INTERMEDIARY_AGENT
+            - 'null'
+          example: DEBTOR_AGENT
+      example:
+        amount:
+          value: '5.00'
+          currency: USD
+        bearer: SHA
+        agent: DEBTOR_AGENT
+    PaymentGatewayPaymentDetailReferenceAccount:
+      type: object
+      description: Masked account snapshot in payment detail (last four digits preserved).
+      required: []
+      properties:
+        identificationType:
+          type: string
+          description: Account identification scheme echoed from initiation.
+          example: ACCOUNT_NUMBER
+        identification:
+          type: string
+          description: Masked identifier, e.g. ****5678.
+          example: '****5678'
+        accountType:
+          type:
+            - string
+            - 'null'
+          description: Account type qualifier when present.
+          example: CHECKING
+        routingNumber:
+          type:
+            - string
+            - 'null'
+          description: Masked or full routing number when present.
+          example: '021000021'
+      example:
+        identificationType: ACCOUNT_NUMBER
+        identification: '****5678'
+        accountType: CHECKING
+    PaymentGatewayPaymentDetailReferenceParty:
+      type: object
+      description: Debtor or creditor party echoed in originalTransactionReference.
+      required: []
+      properties:
+        name:
+          type: string
+          description: Party name from the original instruction.
+          example: Acme Corp
+        partyType:
+          type: string
+          description: Party type from the original instruction.
+          enum:
+            - INDIVIDUAL
+            - BUSINESS
+          example: BUSINESS
+        account:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceAccount'
+      example:
+        name: Acme Corp
+        partyType: BUSINESS
+        account:
+          identificationType: ACCOUNT_NUMBER
+          identification: '****5678'
+    PaymentGatewayPaymentDetailReferenceAgent:
+      type: object
+      description: Debtor or creditor agent echoed in originalTransactionReference.
+      required: []
+      properties:
+        financialInstitutionId:
+          type: object
+          description: Financial institution identifier for the agent.
+          required: []
+          example:
+            name: Acme Business Bank
+            memberId: '044000037'
+          properties:
+            name:
+              type: string
+              description: Financial institution name.
+              example: Acme Business Bank
+            memberId:
+              type:
+                - string
+                - 'null'
+              description: Clearing-system member id when present.
+              example: '044000037'
+      example:
+        financialInstitutionId:
+          name: Acme Business Bank
+          memberId: '044000037'
+    PaymentGatewayPaymentDetailReferenceUltimateParty:
+      type: object
+      description: Optional ultimate debtor/creditor in originalTransactionReference.
+      required: []
+      properties:
+        name:
+          type: string
+          description: Ultimate party name when reported.
+          example: Acme Payroll Entity
+        partyType:
+          type: string
+          description: Ultimate party type when reported.
+          enum:
+            - INDIVIDUAL
+            - BUSINESS
+          example: BUSINESS
+        identification:
+          type:
+            - string
+            - 'null'
+          description: Tax, LEI, or other ultimate-party identifier.
+          example: EIN-12-3456789
+      example:
+        name: Acme Payroll Entity
+        partyType: BUSINESS
+        identification: EIN-12-3456789
+    PaymentGatewayOriginalTransactionReference:
+      type: object
+      description: Party snapshot of the original payment (masked account identification).
+      required: []
+      example:
+        debtor:
+          name: Acme Corp
+          partyType: BUSINESS
+      properties:
+        debtor:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceParty'
+        creditor:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceParty'
+        debtorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceAgent'
+        creditorAgent:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceAgent'
+        ultimateDebtor:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceUltimateParty'
+        ultimateCreditor:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailReferenceUltimateParty'
     PaymentGatewayPaymentDetail:
       type: object
       description: >
-        Full payment detail for one PaymentHub payment (ISO 20022-modelled v2.2
-        shape). Additional
+        Full payment detail for one PaymentHub payment (Votiv Payments Super API
+        v2.2 payment detail).
 
-        hub and rail fields may appear as PaymentHub evolves.
+        Returned by retrieve and as each item in batch retrieve responses.
       required:
-        - paymentId
+        - transactionId
         - paymentDirection
+        - paymentMethod
         - statusCode
+        - transactionStatus
       properties:
-        paymentId:
+        transactionId:
           type: string
-          description: PaymentHub canonical payment identifier.
-          example: PMT-9F3A2B1C
+          description: >-
+            Canonical payment identifier (Super API v2.2 `transactionId` on the
+            wire).
+          example: eec4d89f-143f-4265-b816-56f648707c5f
         userId:
           type: string
           description: End-user or operator identifier when present on the payment.
@@ -33439,145 +35219,172 @@ components:
           type: string
           description: Message identifier from the original initiation request.
           example: MSG-20261015-00042
+        originalInstructionId:
+          type: string
+          description: Optional instruction id from initiation paymentIdentification.
+          example: INSTR-0001
         originalEndToEndId:
           type: string
           description: End-to-end identifier from the original initiation request.
           example: E2E-VENDOR-4471
-        paymentIdentification:
-          type: object
-          description: >-
-            ISO 20022 payment identification references echoed from the
-            instruction.
-          properties:
-            instructionId:
-              type: string
-              description: Instruction identifier.
-              example: string
-            endToEndId:
-              type: string
-              description: End-to-end identifier.
-              example: string
-            transactionId:
-              type: string
-              description: Transaction identifier.
-              example: string
-          required: []
-          example: {}
-        debtor:
-          $ref: '#/components/schemas/PaymentGatewayParty'
-        creditor:
-          $ref: '#/components/schemas/PaymentGatewayParty'
-        debtorAgent:
-          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
-        creditorAgent:
-          $ref: '#/components/schemas/PaymentGatewayPaymentServiceAgent'
-        ultimateDebtor:
-          $ref: '#/components/schemas/PaymentGatewayParty'
-        ultimateCreditor:
-          $ref: '#/components/schemas/PaymentGatewayParty'
-        intermediaryBank:
-          $ref: '#/components/schemas/PaymentGatewayIntermediaryBank'
-        mandateInformation:
-          $ref: '#/components/schemas/PaymentGatewayMandateInformation'
+        originalUetr:
+          type: string
+          format: uuid
+          description: Unique end-to-end transaction reference when assigned.
+          example: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
         statusCode:
           $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
         transactionStatus:
           $ref: '#/components/schemas/PaymentGatewayIsoTransactionStatus'
+        statusReasonInformation:
+          $ref: '#/components/schemas/PaymentGatewayStatusReasonInformation'
+        acceptanceDateTime:
+          type: string
+          format: date-time
+          description: When the payment was accepted by the hub or rail.
+          example: '2026-10-15T13:58:04Z'
+        effectiveSettlementDate:
+          type: string
+          format: date
+          description: Actual settlement date when known.
+          example: '2026-10-16'
+        resolvedRail:
+          type:
+            - string
+            - 'null'
+          description: For INSTANT-PAY, the rail PaymentHub routed to; otherwise null.
+          enum:
+            - RTP
+            - FEDNOW
+            - 'null'
+          example: RTP
         amount:
+          $ref: '#/components/schemas/PaymentGatewayPaymentDetailInstructedAmount'
+        settlementAmount:
+          $ref: '#/components/schemas/PaymentGatewayCurrencyAmount'
+        chargesInformation:
+          type: array
+          description: Fee and charge lines applied to the payment.
+          example: []
+          items:
+            $ref: '#/components/schemas/PaymentGatewayChargeInformation'
+        totalAmount:
+          $ref: '#/components/schemas/PaymentGatewayCurrencyAmount'
+        paymentMethodDetails:
           type: object
-          description: Instructed amount.
-          required:
-            - value
-            - currency
-            - type
-          properties:
-            value:
-              type: string
-              description: Amount value as a decimal string.
-              example: '1500.00'
-            currency:
-              type: string
-              description: ISO 4217 currency code.
-              example: USD
-            type:
-              type: string
-              description: Amount type qualifier from the hub model.
-              example: DEFAULT
+          additionalProperties: true
+          description: Rail-specific operational fields (for example ACH secCode).
+          required: []
           example:
-            value: '1500.00'
-            currency: USD
-            type: DEFAULT
+            secCode: COMMERCIAL_CCD
+        originalTransactionReference:
+          $ref: '#/components/schemas/PaymentGatewayOriginalTransactionReference'
+        additionalFields:
+          type: object
+          additionalProperties: true
+          description: Extension point by mutual agreement.
+          required: []
+          example:
+            hubTraceId: HUB-TRC-88412
       example:
-        paymentId: PMT-9F3A2B1C
+        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
         userId: USR-88210
         paymentDirection: SEND
         paymentMethod:
-          proprietary: INT-WIRE
+          proprietary: ACH
         originalMessageId: MSG-20261015-00042
+        originalInstructionId: INSTR-0001
         originalEndToEndId: E2E-VENDOR-4471
-        paymentIdentification:
-          instructionId: INS-2026-VND-4471
-          endToEndId: E2E-VENDOR-4471
-        debtor:
-          name: Acme Corp
-          partyType: BUSINESS
-          account:
-            identificationType: USABA
-            identification: '0210000215555555'
-        creditor:
-          name: Global Supplies Ltd
-          partyType: BUSINESS
-          account:
-            identificationType: SWIFT
-            identification: GB29NWBK60161331926819
-        debtorAgent:
-          financialInstitutionId:
-            bicfi: CHASUS33
-          name: JPMorgan Chase Bank NA
-        creditorAgent:
-          financialInstitutionId:
-            bicfi: NWBKGB2L
-          name: NatWest Bank plc
-        ultimateDebtor:
-          name: Acme Holding LLC
-          partyType: BUSINESS
-        ultimateCreditor:
-          name: Global Supplies Treasury BV
-          partyType: BUSINESS
-        intermediaryBank:
-          bicfi: BOFAUS3N
-          name: Bank of America NA
-          country: US
-        mandateInformation:
-          mandateId: MND-2026-ACME-000884
-          signatureDate: '2026-01-05'
+        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+        statusCode: SETTLED
+        transactionStatus: ACSC
+        acceptanceDateTime: '2026-10-15T13:58:04Z'
+        effectiveSettlementDate: '2026-10-16'
         amount:
           value: '1500.00'
           currency: USD
           type: DEFAULT
-        statusCode: SETTLED
-        transactionStatus: ACSC
+        settlementAmount:
+          value: '1495.00'
+          currency: USD
+        chargesInformation:
+          - amount:
+              value: '5.00'
+              currency: USD
+            type:
+              code: COMM
+            bearer: OUR
+            agent: DEBTOR_AGENT
+          - amount:
+              value: '0.00'
+              currency: USD
+            type:
+              proprietary: NETWORK_FEE
+            bearer: SHA
+        totalAmount:
+          value: '1500.00'
+          currency: USD
+        paymentMethodDetails:
+          secCode: COMMERCIAL_CCD
+          addenda: INV-88412
+        originalTransactionReference:
+          debtor:
+            name: Acme Corp
+            partyType: BUSINESS
+            account:
+              identificationType: ACCOUNT_NUMBER
+              identification: '****5678'
+              accountType: CHECKING
+              routingNumber: '044000037'
+          creditor:
+            name: Vendor LLC
+            partyType: BUSINESS
+            account:
+              identificationType: ACCOUNT_NUMBER
+              identification: '****3210'
+              accountType: CHECKING
+              routingNumber: '021000021'
+          debtorAgent:
+            financialInstitutionId:
+              name: Acme Business Bank
+              memberId: '044000037'
+          creditorAgent:
+            financialInstitutionId:
+              name: Vendor Credit Union
+              memberId: '021000021'
+          ultimateDebtor:
+            name: Acme Payroll Entity
+            partyType: BUSINESS
+            identification: EIN-12-3456789
+          ultimateCreditor:
+            name: Vendor Receivables Dept
+            partyType: BUSINESS
+            identification: VND-9912
+        additionalFields:
+          hubTraceId: HUB-TRC-88412
+          reconciliationBatch: RECON-20261016-01
     PaymentGatewayBatchGetRequest:
       type: object
-      description: Explicit list of payment ids to retrieve (safe read; 1 to 25 ids).
+      description: Explicit list of transaction ids to retrieve (safe read; 1 to 25 ids).
       required:
-        - paymentIds
+        - transactionIds
       properties:
-        paymentIds:
+        transactionIds:
           type: array
           minItems: 1
           maxItems: 25
-          description: PaymentHub payment identifiers to fetch.
+          description: Transaction identifiers to fetch.
           items:
             type: string
             minLength: 1
-            description: PaymentHub payment identifier to retrieve.
+            description: Transaction identifier to retrieve.
             example: string
           example:
-            - string
+            - eec4d89f-143f-4265-b816-56f648707c5f
       example:
-        paymentIds:
-          - string
+        transactionIds:
+          - eec4d89f-143f-4265-b816-56f648707c5f
+          - PMT-NOTFOUND
     PaymentGatewayBatchGetResponse:
       type: object
       description: Batch read result with resolved detail and unresolved ids.
@@ -33588,57 +35395,105 @@ components:
         data:
           type: array
           description: >-
-            Full detail for each resolved payment (same shape as retrieve
-            payment).
-          items:
-            $ref: '#/components/schemas/PaymentGatewayPaymentDetail'
+            Full detail for each resolved payment
+            (`PaymentGatewayPaymentDetail`; same as GET by transactionId).
           example:
-            - paymentId: PMT-9F3A2B1C
-              userId: USR-88210
+            - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
               paymentDirection: SEND
               paymentMethod:
-                proprietary: INT-WIRE
-              originalEndToEndId: E2E-VENDOR-4471
-              debtor:
-                name: Acme Corp
-                partyType: BUSINESS
-              creditor:
-                name: Global Supplies Ltd
-                partyType: BUSINESS
-              amount:
-                value: '1500.00'
-                currency: USD
-                type: DEFAULT
+                proprietary: ACH
               statusCode: SETTLED
               transactionStatus: ACSC
+          items:
+            $ref: '#/components/schemas/PaymentGatewayPaymentDetail'
         notFound:
           type: array
           description: Requested ids that were not found or belong to another institution.
           items:
             type: string
-            description: Payment id that could not be resolved for the caller institution.
-            example: PMT-FFFFFFFF
+            description: >-
+              Transaction id that could not be resolved for the caller
+              institution.
+            example: PMT-NOTFOUND
           example: []
       example:
         data:
-          - paymentId: PMT-9F3A2B1C
+          - transactionId: eec4d89f-143f-4265-b816-56f648707c5f
             userId: USR-88210
             paymentDirection: SEND
             paymentMethod:
-              proprietary: INT-WIRE
+              proprietary: ACH
+            originalMessageId: MSG-20261015-00042
+            originalInstructionId: INSTR-0001
             originalEndToEndId: E2E-VENDOR-4471
-            debtor:
-              name: Acme Corp
-              partyType: BUSINESS
-            creditor:
-              name: Global Supplies Ltd
-              partyType: BUSINESS
+            originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+            statusCode: SETTLED
+            transactionStatus: ACSC
+            acceptanceDateTime: '2026-10-15T13:58:04Z'
+            effectiveSettlementDate: '2026-10-16'
             amount:
               value: '1500.00'
               currency: USD
               type: DEFAULT
-            statusCode: SETTLED
-            transactionStatus: ACSC
+            settlementAmount:
+              value: '1495.00'
+              currency: USD
+            chargesInformation:
+              - amount:
+                  value: '5.00'
+                  currency: USD
+                type:
+                  code: COMM
+                bearer: OUR
+                agent: DEBTOR_AGENT
+              - amount:
+                  value: '0.00'
+                  currency: USD
+                type:
+                  proprietary: NETWORK_FEE
+                bearer: SHA
+            totalAmount:
+              value: '1500.00'
+              currency: USD
+            paymentMethodDetails:
+              secCode: COMMERCIAL_CCD
+              addenda: INV-88412
+            originalTransactionReference:
+              debtor:
+                name: Acme Corp
+                partyType: BUSINESS
+                account:
+                  identificationType: ACCOUNT_NUMBER
+                  identification: '****5678'
+                  accountType: CHECKING
+                  routingNumber: '044000037'
+              creditor:
+                name: Vendor LLC
+                partyType: BUSINESS
+                account:
+                  identificationType: ACCOUNT_NUMBER
+                  identification: '****3210'
+                  accountType: CHECKING
+                  routingNumber: '021000021'
+              debtorAgent:
+                financialInstitutionId:
+                  name: Acme Business Bank
+                  memberId: '044000037'
+              creditorAgent:
+                financialInstitutionId:
+                  name: Vendor Credit Union
+                  memberId: '021000021'
+              ultimateDebtor:
+                name: Acme Payroll Entity
+                partyType: BUSINESS
+                identification: EIN-12-3456789
+              ultimateCreditor:
+                name: Vendor Receivables Dept
+                partyType: BUSINESS
+                identification: VND-9912
+            additionalFields:
+              hubTraceId: HUB-TRC-88412
+              reconciliationBatch: RECON-20261016-01
         notFound: []
     PaymentGatewayCancelRequest:
       type: object
@@ -33652,19 +35507,22 @@ components:
           description: Human-readable cancel reason for audit.
           example: string
       additionalProperties: false
-      example: {}
+      example:
+        reason: Customer requested cancel
     PaymentGatewayCancelResponse:
       type: object
       description: Acknowledgement that a cancel request was accepted for processing.
       required:
-        - paymentId
+        - transactionId
         - statusCode
         - submittedAt
       properties:
-        paymentId:
+        transactionId:
           type: string
-          description: PaymentHub canonical payment identifier.
-          example: PMT-9F3A2B1C
+          description: >-
+            Canonical payment identifier (Super API v2.2 `transactionId` on the
+            wire).
+          example: eec4d89f-143f-4265-b816-56f648707c5f
         statusCode:
           type: string
           description: Hub acknowledgement for cancel submission.
@@ -33677,161 +35535,183 @@ components:
           description: Timestamp when the cancel request was accepted.
           example: '2026-06-29T14:05:00Z'
       example:
-        paymentId: PMT-9F3A2B1C
+        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
         statusCode: SUBMITTED
         submittedAt: '2026-06-29T14:05:00Z'
+    PaymentGatewayPaymentStatusData:
+      type: object
+      title: PaymentGatewayPaymentStatusData
+      description: CloudEvents `data` payload for payment status updates.
+      required:
+        - transactionId
+        - paymentMethod
+        - statusCode
+      properties:
+        transactionId:
+          type: string
+          description: Canonical payment identifier for the status event.
+          example: eec4d89f-143f-4265-b816-56f648707c5f
+        paymentDirection:
+          type: string
+          description: Payment direction for the status update.
+          enum:
+            - SEND
+            - COLLECT
+          example: SEND
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentGatewayPaymentMethod'
+        originalEndToEndId:
+          type: string
+          description: Optional end-to-end identifier from initiation.
+          example: string
+        originalUetr:
+          type: string
+          format: uuid
+          description: Optional UETR when assigned.
+          example: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+        statusCode:
+          $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
+        subStatus:
+          type: string
+          description: >
+            Optional free-text qualifier of `statusCode` from the processor or
+            partner (not a
+
+            closed code list). Examples include `in_process` or vendor-specific
+            labels.
+          example: string
+        transactionStatus:
+          $ref: '#/components/schemas/PaymentGatewayIsoTransactionStatus'
+        statusReasonInformation:
+          $ref: '#/components/schemas/PaymentGatewayStatusReasonInformation'
+        additionalFields:
+          type: object
+          description: Partner-specific status fields.
+          required: []
+          additionalProperties: true
+          example:
+            vendorPaymentStatus: FILE_SUBMITTED_TO_NACHA
+            railTraceId: NACHA-BATCH-8842-SEQ-17
+      example:
+        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
+        paymentDirection: SEND
+        paymentMethod:
+          proprietary: ACH
+        originalEndToEndId: E2E-VENDOR-4471
+        originalUetr: b7e1c2a0-4d3f-4e9a-9c2e-1a2b3c4d5e6f
+        statusCode: PROCESSING
+        subStatus: in_process
+        transactionStatus: ACSP
+        additionalFields:
+          vendorPaymentStatus: FILE_SUBMITTED_TO_NACHA
+          railTraceId: NACHA-BATCH-8842-SEQ-17
     PaymentGatewayPaymentStatusRequest:
       type: object
-      description: CloudEvents 1.0 envelope reporting a payment status transition.
+      title: PaymentGatewayPaymentStatusRequest
+      description: >
+        Flat CloudEvents 1.0 document reporting a payment status transition
+        (`specversion`, `type`,
+
+        `id`, `source`, `time`, optional `dataschema`, and `data`).
       required:
-        - attributes
+        - specversion
+        - type
+        - id
+        - source
+        - time
         - data
       properties:
-        attributes:
-          type: object
-          description: CloudEvents metadata attributes.
-          required:
-            - specversion
-            - id
-            - source
-            - time
-            - idempotencykey
-          properties:
-            specversion:
-              type: string
-              description: CloudEvents specification version.
-              enum:
-                - '1.0'
-              example: '1.0'
-            id:
-              type: string
-              description: Unique event identifier.
-              example: string
-            source:
-              type: string
-              description: Event source URI or partner integration path.
-              example: string
-            time:
-              type: string
-              format: date-time
-              description: Event timestamp in ISO-8601 format.
-              example: '2026-01-01T00:00:00Z'
-            idempotencykey:
-              type: string
-              description: Idempotency key for the status event.
-              example: string
-            dataschema:
-              type: string
-              format: uri
-              description: Optional URI of the JSON schema for the data payload.
-              example: https://example.com/schema.json
-          example:
-            specversion: '1.0'
-            id: string
-            source: string
-            time: '2026-01-01T00:00:00Z'
-            idempotencykey: string
         data:
-          type: object
-          description: Payment status payload.
-          required:
-            - paymentId
-            - paymentDirection
-            - paymentMethod
-            - statusCode
-            - transactionStatus
-          properties:
-            paymentId:
-              type: string
-              description: PaymentHub canonical payment identifier.
-              example: string
-            paymentDirection:
-              type: string
-              description: Payment direction for the status update.
-              enum:
-                - SEND
-                - COLLECT
-              example: SEND
-            paymentMethod:
-              $ref: '#/components/schemas/PaymentGatewayPaymentMethod'
-            originalEndToEndId:
-              type: string
-              description: Optional end-to-end identifier from initiation.
-              example: string
-            statusCode:
-              $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
-            subStatus:
-              type: string
-              description: >
-                Optional free-text qualifier of `statusCode` from the processor
-                or partner (not a
-
-                closed code list). Examples include `in_process` or
-                vendor-specific labels.
-              example: string
-            transactionStatus:
-              $ref: '#/components/schemas/PaymentGatewayIsoTransactionStatus'
-            additionalFields:
-              type: object
-              description: Partner-specific status fields.
-              required: []
-              additionalProperties: true
-              example: {}
-          example:
-            paymentId: string
-            paymentDirection: SEND
-            paymentMethod:
-              proprietary: ACH
-            statusCode: PROCESSING
-            transactionStatus: ACTC
-      example:
-        attributes:
-          specversion: '1.0'
-          id: string
-          source: string
-          time: '2026-01-01T00:00:00Z'
-          idempotencykey: string
-        data:
-          paymentId: string
-          paymentDirection: SEND
-          paymentMethod:
-            proprietary: ACH
-          statusCode: PROCESSING
-          transactionStatus: ACTC
+          $ref: '#/components/schemas/PaymentGatewayPaymentStatusData'
+      patternProperties:
+        ^specversion$:
+          title: CloudEventsSpecversion
+          type: string
+          description: CloudEvents specification version.
+          enum:
+            - '1.0'
+          example: '1.0'
+        ^type$:
+          title: CloudEventsType
+          type: string
+          description: CloudEvents type; must align with `data.statusCode`.
+          enum:
+            - com.candescent.payments.status.changed.v1
+            - com.candescent.payments.status.settled.v1
+            - com.candescent.payments.status.returned.v1
+            - com.candescent.payments.status.rejected.v1
+            - com.candescent.payments.status.failed.v1
+            - com.candescent.payments.status.cancelled.v1
+          example: com.candescent.payments.status.changed.v1
+        ^id$:
+          title: CloudEventsId
+          type: string
+          description: Unique event identifier.
+          example: evt-7c21e4a0-000981
+        ^source$:
+          title: CloudEventsSource
+          type: string
+          description: Event source URI or partner integration path.
+          example: /partner-integrations/PRT-7C21E4A0
+        ^time$:
+          title: CloudEventsTime
+          type: string
+          format: date-time
+          description: Event timestamp in ISO-8601 format.
+          example: '2026-11-18T10:42:17Z'
+        ^dataschema$:
+          title: CloudEventsDataschema
+          type: string
+          format: uri
+          description: Optional URI of the JSON schema for the data payload.
+          example: https://example.com/schema.json
     PaymentGatewayPaymentStatusResponse:
       type: object
-      description: Acknowledgement returned when a payment status update is accepted.
+      description: >-
+        Acknowledgement returned when a payment status update is accepted or
+        rejected.
       required:
-        - ceId
-        - paymentId
+        - id
+        - transactionId
         - received
-        - statusCode
-        - message
       properties:
-        ceId:
+        id:
           type: string
-          description: CloudEvents id echoed from attributes.id when accepted.
-          example: EVT-C8F2D3A0
-        paymentId:
+          description: CloudEvents `id` echoed from the inbound event.
+          example: evt-7c21e4a0-000981
+        transactionId:
           type: string
-          description: PaymentHub canonical payment identifier.
-          example: PMT-9F3A2B1C
+          description: Canonical payment identifier from `data.transactionId`.
+          example: eec4d89f-143f-4265-b816-56f648707c5f
         received:
           type: boolean
           description: True when the status update was accepted.
           example: true
         statusCode:
           $ref: '#/components/schemas/PaymentGatewayHubStatusCode'
-        message:
-          type: string
-          description: Human-readable acknowledgement message.
-          example: Successfully posted payment status
+        error:
+          type: object
+          description: Present when `received` is false (business-rule rejection).
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Stable error code (for example `CE_TYPE_STATUS_MISMATCH`).
+              example: CE_TYPE_STATUS_MISMATCH
+            message:
+              type: string
+              description: Human-readable rejection reason.
+              example: type must be consistent with data.statusCode
+          example:
+            code: CE_TYPE_STATUS_MISMATCH
+            message: type must be consistent with data.statusCode
       example:
-        ceId: EVT-C8F2D3A0
-        paymentId: PMT-9F3A2B1C
+        id: evt-7c21e4a0-000981
+        transactionId: eec4d89f-143f-4265-b816-56f648707c5f
         received: true
         statusCode: PROCESSING
-        message: Successfully posted payment status
     AlertTemplateResource:
       type: object
       properties:
@@ -36651,6 +38531,78 @@ components:
 
         documentation for supported schemas and examples.
       additionalProperties: true
+    CallStatusRequest:
+      type: object
+      description: Routing decision reported by the contact center.
+      additionalProperties: false
+      required:
+        - dateTime
+        - publishedBy
+        - tenantId
+        - callIdentifier
+        - status
+      properties:
+        dateTime:
+          type: string
+          format: date-time
+          description: When the routing decision was made (ISO 8601 timestamp).
+          example: '2025-07-30T10:49:00Z'
+        publishedBy:
+          type: string
+          minLength: 1
+          description: Name of your platform.
+          example: YourContactCenter
+        tenantId:
+          type: string
+          minLength: 1
+          description: Your tenant identifier, as agreed with Candescent.
+          example: tenant1
+        callIdentifier:
+          type: string
+          format: uuid
+          description: >-
+            The `callIdentifier` from the `CALL_ORIGINATION` webhook. Use the
+            same value as `collabId` in `AcceptCall`.
+          example: 550e8400-e29b-41d4-a716-446655440000
+        status:
+          type: string
+          enum:
+            - ACCEPTED
+            - NOT ACCEPTED
+          description: The routing outcome. `NOT ACCEPTED` contains a space.
+          example: ACCEPTED
+        reason:
+          type: string
+          enum:
+            - NO_AVAILABLE_TELLERS
+          description: >-
+            Why the call was not accepted. Required when `status` is `NOT
+            ACCEPTED`.
+          example: NO_AVAILABLE_TELLERS
+      if:
+        properties:
+          status:
+            const: NOT ACCEPTED
+        required:
+          - status
+      then:
+        required:
+          - reason
+    CallStatusResponse:
+      type: object
+      description: Result of recording the call status.
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          description: Whether Candescent recorded the status.
+          example: true
+        message:
+          type: string
+          description: Human-readable result of recording the status.
+          example: Call status recorded successfully
   parameters:
     ClientAuthBasicAuthorization:
       name: Authorization
@@ -37055,39 +39007,103 @@ components:
       name: correlationId
       in: header
       required: true
-      description: >-
-        UUID used to trace and correlate requests across services for debugging
-        and logging.
+      description: >
+        Partner trace UUID for logging, audit, and business dedup on initiate
+        and cancel. Same
+
+        `correlationId` and same request body returns the original outcome; same
+        `correlationId` with a
+
+        different body returns HTTP 409 `IDEMPOTENCY_KEY_CONFLICT`. Not compared
+        to `data.transactionId`
+
+        on status. Do not send hub `transactionId` or `X-Idempotency-Key` as
+        HTTP headers. The connector
+
+        may apply a default when omitted or blank; partners should supply their
+        own value.
       schema:
         type: string
         format: uuid
         example: f8187c63-678f-4f0c-9263-46723794661a
+    PaymentGatewayContentTypeRequest:
+      name: Content-Type
+      in: header
+      required: true
+      description: Request body media type.
+      schema:
+        type: string
+        enum:
+          - application/json
+        example: application/json
+    PaymentGatewayStatusContentTypeRequest:
+      name: Content-Type
+      in: header
+      required: true
+      description: >-
+        application/json or application/cloudevents+json for flat CloudEvents
+        status body.
+      schema:
+        type: string
+        enum:
+          - application/json
+          - application/cloudevents+json
+        example: application/json
+    PaymentGatewayAcceptRequest:
+      name: Accept
+      in: header
+      required: false
+      description: Optional response preference.
+      schema:
+        type: string
+        enum:
+          - application/json
+        example: application/json
+    PaymentGatewayInstitutionIdRequest:
+      name: institutionId
+      in: header
+      required: false
+      description: >
+        Financial institution identifier. Optional on partner traffic through
+        the API gateway when
+
+        the gateway injects institution context from the Bearer token; send on
+        direct connector calls
+
+        and when testing without gateway injection. Example partner gateway
+        value `00231`; connector
+
+        and OpenAPI samples may use `FI-00231`. When provided, reads and
+        mutations are scoped to that
+
+        institution. The connector may apply a default when omitted on direct
+        calls.
+      schema:
+        type: string
+        example: '00231'
     PaymentGatewayClientAppIdRequest:
       name: X-Client-App-Id
       in: header
       required: true
-      description: Partner application identifier registered with the FI.
+      description: >
+        Partner application identifier registered with the FI. Required on
+        initiate and cancel;
+
+        the connector applies a default when omitted or blank on those
+        operations.
       schema:
         type: string
-        example: partner-app
-    PaymentGatewayIdempotencyKeyRequest:
-      name: X-Idempotency-Key
-      in: header
-      required: true
-      description: >-
-        Idempotency key for payment initiation and cancel; safe to retry with
-        the same key and body.
-      schema:
-        type: string
-        example: idem-payment-gateway-20261015-00042
-    PaymentIdPath:
-      name: paymentId
+        example: APP-ACMECORP-01
+    TransactionIdPath:
+      name: transactionId
       in: path
       required: true
-      description: PaymentHub canonical payment identifier returned on initiation.
+      description: >-
+        Canonical payment identifier (Super API v2.2 `transactionId` on the
+        wire).
       schema:
         type: string
-        example: PMT-9F3A2B1C
+        example: eec4d89f-143f-4265-b816-56f648707c5f
     DisclosuresInstitutionCustomerId:
       name: institutionCustomerId
       in: query
@@ -38943,6 +40959,13 @@ components:
       type: http
       scheme: bearer
       description: Bearer {ACCESS_TOKEN}
+    BearerAuth1:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Access token from the Candescent Okta token endpoint (client credentials
+        grant, scope `ROLE_CC_INTEGRATOR`).
   requestBodies:
     AlertTemplateResource:
       content:
@@ -39102,3 +41125,6 @@ x-tagGroups:
       - Real Time
       - Reporting
       - SSO
+  - name: Contact Center
+    tags:
+      - Call Status

@@ -1,0 +1,984 @@
+{
+  "info": {
+    "_postman_id": "568365d5-1e4f-46c7-bebc-ca2bb5892a96",
+    "name": "Alerts And Notifications - Institution Alerts",
+    "description": "This Postman collection supports API testing of the institution alerts operations (`/v1/institution-alert-types`).\n\nPOST maps an existing ACTIVE system alert type to the institution. It does not create system types. `POST /v1/alert-types` is not authorized on this product (Apigee `CMN_90001`). Use a seeded type such as `CORELATION-LOWBAL`, or create the system type first with the System Alerts collection.\n\nGET responses are nested: `institutionAlertTypes[].institutionPreferences` + `alertResource`.\n\n# Quick Links\n\n- [Create Institution Alert Type](#create-institution-alert-type)\n    \n- [List Institution Alert Types](#list-institution-alert-types)\n    \n- [Update Institution Alert Type](#update-institution-alert-type)\n    \n- [Delete Institution Alert Type](#delete-institution-alert-type)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "38437102"
+  },
+  "item": [
+    {
+      "name": "🔗 Create Institution Alert Type",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. List Institution Alert Types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code !== 200) {",
+                  "    pm.environment.unset(\"institution_alert_already_exists\");",
+                  "    return;",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const unwrap = function (item) {",
+                  "    const pref = (item && item.institutionPreferences) || item || {};",
+                  "    const alert = (item && item.alertResource) || {};",
+                  "    return {",
+                  "        institutionAlertTypeId: pref.institutionAlertTypeId || item.institutionAlertTypeId,",
+                  "        alertTypeName: alert.alertTypeName || pref.alertTypeName || item.alertTypeName,",
+                  "        channelsOptd: pref.channelsOptd || item.channelsOptd,",
+                  "        statusOptd: pref.statusOptd || item.statusOptd",
+                  "    };",
+                  "};",
+                  "const types = (Array.isArray(jsonData.institutionAlertTypes) ? jsonData.institutionAlertTypes : []).map(unwrap);",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const namesEqual = function (a, b) {",
+                  "    return String(a || \"\").trim().toUpperCase() === String(b || \"\").trim().toUpperCase();",
+                  "};",
+                  "const exact = targetName && types.find(t => namesEqual(t.alertTypeName, targetName));",
+                  "const match = exact || types[0];",
+                  "if (match) {",
+                  "    if (match.institutionAlertTypeId) {",
+                  "        pm.environment.set(\"institution_alert_type_id\", String(match.institutionAlertTypeId));",
+                  "    }",
+                  "    if (match.alertTypeName) {",
+                  "        pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    }",
+                  "}",
+                  "if (exact && exact.institutionAlertTypeId) {",
+                  "    pm.environment.set(\"institution_alert_already_exists\", \"true\");",
+                  "} else {",
+                  "    pm.environment.unset(\"institution_alert_already_exists\");",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ]
+            },
+            "description": "Retrieve institution-mapped alert types.\n\n`institutionAlertTypeId` is on `institutionPreferences`. `alertTypeName` is on `alertResource`.\n\nIf `alert_type_name` is already mapped, Create is skipped (`PRMSYS_10005`).\n\n```\nGET /v1/institution-alert-types\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Create Institution Alert Type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const alertTypeName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "if (!alertTypeName) {",
+                  "    throw new Error(\"Set alert_type_name to an ACTIVE system alert type that is not already mapped for this FI.\");",
+                  "}",
+                  "const namesEqual = function (a, b) {",
+                  "    return String(a || \"\").trim().toUpperCase() === String(b || \"\").trim().toUpperCase();",
+                  "};",
+                  "const unwrap = function (item) {",
+                  "    const pref = (item && item.institutionPreferences) || item || {};",
+                  "    const alert = (item && item.alertResource) || {};",
+                  "    return {",
+                  "        institutionAlertTypeId: pref.institutionAlertTypeId || item.institutionAlertTypeId,",
+                  "        alertTypeName: alert.alertTypeName || pref.alertTypeName || item.alertTypeName",
+                  "    };",
+                  "};",
+                  "const captureExisting = function (jsonData) {",
+                  "    const types = (Array.isArray(jsonData && jsonData.institutionAlertTypes) ? jsonData.institutionAlertTypes : []).map(unwrap);",
+                  "    const match = types.find(t => namesEqual(t.alertTypeName, alertTypeName)) || types[0];",
+                  "    if (match && match.institutionAlertTypeId) {",
+                  "        pm.environment.set(\"institution_alert_type_id\", String(match.institutionAlertTypeId));",
+                  "        if (match.alertTypeName) {",
+                  "            pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "        }",
+                  "        pm.environment.set(\"institution_alert_already_exists\", \"true\");",
+                  "        return true;",
+                  "    }",
+                  "    pm.environment.unset(\"institution_alert_already_exists\");",
+                  "    return false;",
+                  "};",
+                  "if (pm.environment.get(\"institution_alert_already_exists\") === \"true\" && pm.environment.get(\"institution_alert_type_id\")) {",
+                  "    if (pm.execution && pm.execution.skipRequest) { pm.execution.skipRequest(); }",
+                  "    return;",
+                  "}",
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get(\"apigee_base_url\") + \"/v1/institution-alert-types?alertTypeName=\" + encodeURIComponent(alertTypeName),",
+                  "    method: \"GET\",",
+                  "    header: {",
+                  "        Authorization: \"Bearer \" + pm.environment.get(\"access_token\"),",
+                  "        transactionId: pm.variables.replaceIn(\"{{$guid}}\"),",
+                  "        Accept: \"application/json\"",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (!err && res && res.code === 200 && captureExisting(res.json())) {",
+                  "        if (pm.execution && pm.execution.skipRequest) { pm.execution.skipRequest(); }",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.environment.get(\"institution_alert_already_exists\") === \"true\") {",
+                  "    pm.test(\"Institution alert type already mapped; create skipped\", function () {",
+                  "        pm.expect(pm.environment.get(\"institution_alert_type_id\")).to.be.ok;",
+                  "    });",
+                  "    pm.environment.unset(\"institution_alert_already_exists\");",
+                  "    return;",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "if (pm.response.code !== 201 && jsonData && jsonData.code === \"PRMSYS_10005\") {",
+                  "    const alertTypeName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"apigee_base_url\") + \"/v1/institution-alert-types?alertTypeName=\" + encodeURIComponent(alertTypeName),",
+                  "        method: \"GET\",",
+                  "        header: {",
+                  "            Authorization: \"Bearer \" + pm.environment.get(\"access_token\"),",
+                  "            transactionId: pm.variables.replaceIn(\"{{$guid}}\"),",
+                  "            Accept: \"application/json\"",
+                  "        }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const types = res.json().institutionAlertTypes || [];",
+                  "            const item = types[0] || {};",
+                  "            const pref = item.institutionPreferences || item;",
+                  "            const id = pref.institutionAlertTypeId || item.institutionAlertTypeId;",
+                  "            if (id) {",
+                  "                pm.environment.set(\"institution_alert_type_id\", String(id));",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "    pm.test(\"Mapping already exists; captured existing institution_alert_type_id\", function () {",
+                  "        pm.expect(jsonData.code).to.eql(\"PRMSYS_10005\");",
+                  "    });",
+                  "    return;",
+                  "}",
+                  "const created = jsonData.institutionAlertTypeId ? jsonData : (jsonData.institutionAlertTypes && jsonData.institutionAlertTypes[0]);",
+                  "if (created && created.institutionAlertTypeId) {",
+                  "    pm.environment.set(\"institution_alert_type_id\", String(created.institutionAlertTypeId));",
+                  "}",
+                  "if (created && created.alertTypeName) {",
+                  "    pm.environment.set(\"alert_type_name\", created.alertTypeName);",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"statusOptd\": \"ACTIVE\",\n    \"reason\": \"Controlling channels enablement in institution level\",\n    \"channelsOptd\": \"EMAIL\",\n    \"institutionId\": \"{{institution_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ]
+            },
+            "description": "Map an existing ACTIVE system alert type to the institution. Requires `alert_type_name`.\n\nIf that name is already mapped (`PRMSYS_10005`), this request is skipped and the existing `institution_alert_type_id` is reused. To get a 201, set `alert_type_name` to an ACTIVE system type that is not already onboarded for this FI.\n\nUse `EMAIL` only unless the system type also enables SMS/PUSH.\n\n```\nPOST /v1/institution-alert-types\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Create Institution Alert Type Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | List Institution Alert Types | GET existing FI mappings. Captures `institution_alert_type_id` if `alert_type_name` is already mapped. |\n| 3 | Create Institution Alert Type | Map that system alert type to the institution. Skipped if already mapped (`PRMSYS_10005`). |"
+    },
+    {
+      "name": "🔗 List Institution Alert Types",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. List Institution Alert Types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code !== 200) {",
+                  "    return;",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const unwrap = function (item) {",
+                  "    const pref = (item && item.institutionPreferences) || item || {};",
+                  "    const alert = (item && item.alertResource) || {};",
+                  "    return {",
+                  "        institutionAlertTypeId: pref.institutionAlertTypeId || item.institutionAlertTypeId,",
+                  "        alertTypeName: alert.alertTypeName || pref.alertTypeName || item.alertTypeName,",
+                  "        channelsOptd: pref.channelsOptd || item.channelsOptd,",
+                  "        statusOptd: pref.statusOptd || item.statusOptd",
+                  "    };",
+                  "};",
+                  "const types = (Array.isArray(jsonData.institutionAlertTypes) ? jsonData.institutionAlertTypes : []).map(unwrap);",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const match = (targetName && types.find(t => t.alertTypeName === targetName)) || types[0];",
+                  "if (match) {",
+                  "    if (match.institutionAlertTypeId) {",
+                  "        pm.environment.set(\"institution_alert_type_id\", String(match.institutionAlertTypeId));",
+                  "    }",
+                  "    if (match.alertTypeName) {",
+                  "        pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}",
+                  "disabled": true
+                },
+                {
+                  "key": "statusOptd",
+                  "value": "ACTIVE",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Retrieve institution-mapped alert types.\n\nSaves `institution_alert_type_id` from `institutionPreferences` and `alert_type_name` from `alertResource`.\n\n```\nGET /v1/institution-alert-types\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 List Institution Alert Types Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | List Institution Alert Types | Retrieve institution-mapped alert types. Optional filters (`alertTypeName`, `statusOptd`) are disabled unless needed. |"
+    },
+    {
+      "name": "🔗 Update Institution Alert Type",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. [Optional] Search for Institution Alert Type ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code !== 200) {",
+                  "    return;",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const unwrap = function (item) {",
+                  "    const pref = (item && item.institutionPreferences) || item || {};",
+                  "    const alert = (item && item.alertResource) || {};",
+                  "    return {",
+                  "        institutionAlertTypeId: pref.institutionAlertTypeId || item.institutionAlertTypeId,",
+                  "        alertTypeName: alert.alertTypeName || pref.alertTypeName || item.alertTypeName,",
+                  "        channelsOptd: pref.channelsOptd || item.channelsOptd,",
+                  "        statusOptd: pref.statusOptd || item.statusOptd",
+                  "    };",
+                  "};",
+                  "const types = (Array.isArray(jsonData.institutionAlertTypes) ? jsonData.institutionAlertTypes : []).map(unwrap);",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const match = (targetName && types.find(t => t.alertTypeName === targetName)) || types[0];",
+                  "if (match) {",
+                  "    if (match.institutionAlertTypeId) {",
+                  "        pm.environment.set(\"institution_alert_type_id\", String(match.institutionAlertTypeId));",
+                  "    }",
+                  "    if (match.alertTypeName) {",
+                  "        pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types?alertTypeName={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            },
+            "description": "Retrieve institution alert types and identify an `institution_alert_type_id` for the update request.\n\nEmpty results return 404. Name is on `alertResource.alertTypeName`.\n\nSaves `institution_alert_type_id` to the environment.\n\n```\nGET /v1/institution-alert-types?alertTypeName={{alert_type_name}}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Update Institution Alert Type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get(\"institution_alert_type_id\")) {",
+                  "    throw new Error(\"institution_alert_type_id is empty. Run List or the optional search step first.\");",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"institutionAlertTypeId\": {{institution_alert_type_id}},\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"statusOptd\": \"INACTIVE\",\n    \"reason\": \"Testing\",\n    \"channelsOptd\": \"EMAIL\",\n    \"institutionId\": \"{{institution_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ]
+            },
+            "description": "Update an existing institution alert type. Requires `institutionAlertTypeId` (numeric, unquoted) and the same `alertTypeName` as the mapping.\n\n`channelsOptd` must already be enabled on the system alert type. Keep EMAIL; SMS is rejected when the system type does not allow it.\n\n```\nPUT /v1/institution-alert-types\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Update Institution Alert Type Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Search for Institution Alert Type ID | (Optional) Retrieve the nested list and capture `institution_alert_type_id`. |\n| 3 | Update Institution Alert Type | PUT on `/v1/institution-alert-types` with numeric id in the body (set status to INACTIVE, keep EMAIL). |"
+    },
+    {
+      "name": "🔗 Delete Institution Alert Type",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"access_token\", jsonData.access_token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. [Optional] Search for Institution Alert Type ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code !== 200) {",
+                  "    return;",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const unwrap = function (item) {",
+                  "    const pref = (item && item.institutionPreferences) || item || {};",
+                  "    const alert = (item && item.alertResource) || {};",
+                  "    return {",
+                  "        institutionAlertTypeId: pref.institutionAlertTypeId || item.institutionAlertTypeId,",
+                  "        alertTypeName: alert.alertTypeName || pref.alertTypeName || item.alertTypeName,",
+                  "        channelsOptd: pref.channelsOptd || item.channelsOptd,",
+                  "        statusOptd: pref.statusOptd || item.statusOptd",
+                  "    };",
+                  "};",
+                  "const types = (Array.isArray(jsonData.institutionAlertTypes) ? jsonData.institutionAlertTypes : []).map(unwrap);",
+                  "const targetName = (pm.environment.get(\"alert_type_name\") || \"\").trim();",
+                  "const match = (targetName && types.find(t => t.alertTypeName === targetName)) || types[0];",
+                  "if (match) {",
+                  "    if (match.institutionAlertTypeId) {",
+                  "        pm.environment.set(\"institution_alert_type_id\", String(match.institutionAlertTypeId));",
+                  "    }",
+                  "    if (match.alertTypeName) {",
+                  "        pm.environment.set(\"alert_type_name\", match.alertTypeName);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types?alertTypeName={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types"
+              ],
+              "query": [
+                {
+                  "key": "alertTypeName",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            },
+            "description": "Retrieve institution alert types and identify an `institution_alert_type_id` for deletion.\n\nName is on `alertResource.alertTypeName`. Empty results return **404**.\n\n```\nGET /v1/institution-alert-types?alertTypeName={{alert_type_name}}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Delete Institution Alert Type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get(\"institution_alert_type_id\")) {",
+                  "    throw new Error(\"institution_alert_type_id is empty. Run Create or the optional search step first.\");",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-types/{{institution_alert_type_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-types",
+                "{{institution_alert_type_id}}"
+              ]
+            },
+            "description": "Delete an existing institution alert type mapping. Requires `institution_alert_type_id` from Create or the optional search step.\n\nDo not delete shared mappings such as `CORELATION-LOWBAL` unless you will recreate them.\n\n```\nDELETE /v1/institution-alert-types/{{institution_alert_type_id}}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "## 🔄 Delete Institution Alert Type Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Search for Institution Alert Type ID | (Optional) Retrieve institution alert types and identify the `institution_alert_type_id` required for deletion. |\n| 3 | Delete Institution Alert Type | Permanently delete the specified institution alert type mapping (**204**). |\n\nDo not delete shared QAL mappings such as `CORELATION-LOWBAL` unless you will recreate them."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "// Pre-request script to check for required environment variables at the collection level",
+          "const requiredVars = [",
+          "    \"apigee_base_url\",",
+          "    \"client_id\",",
+          "    \"client_secret\",",
+          "    \"institution_id\"",
+          "];",
+          "",
+          "const missingVars = requiredVars.filter(varName => !pm.environment.get(varName));",
+          "",
+          "if (missingVars.length > 0) {",
+          "    throw new Error(",
+          "        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
+          "    );",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,902 @@
+{
+  "info": {
+    "_postman_id": "00c3b4fa-6d64-40ec-9df6-9c561feec889",
+    "name": "Customer Management - Contact Info",
+    "description": "This Postman collection supports API testing of the Contact Info operations involving Retail and Business users, including fetching contact methods and updating customer contact information.\n\n# Quick Links\n\n👤 Retail User\n\n- [Fetch Contact Methods](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-5e222c87-6d97-454a-85b1-976702cddb56?action=share&source=copy-link&creator=8321995&ctx=documentation)\n    \n- [Update Contact Info](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-6b2037f1-18d5-449e-94a5-4e2e70043338?action=share&source=copy-link&creator=8321995&ctx=documentation)\n    \n\n🏢 Business User\n\n- [Fetch Contact Methods](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-6796c423-34ac-4cf0-a11c-e2cc55b3c60c?action=share&source=copy-link&creator=8321995&ctx=documentation)\n    \n- [Update Contact Info](https://extensibility-api.postman.co/workspace/68b02a61-3965-420f-b3b8-3bd911f20b6a/folder/8321995-6d15f660-0a14-4d59-b94f-600e19f55a4f?action=share&source=copy-link&creator=8321995&ctx=documentation)\n    ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "8321995",
+    "_collection_link": "https://go.postman.co/collection/8321995-00c3b4fa-6d64-40ec-9df6-9c561feec889?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "\ud83d\udc64 Retail User",
+      "item": [
+        {
+          "id": "5e222c87-6d97-454a-85b1-976702cddb56",
+          "name": "\ud83d\udd17 Fetch Contact Methods",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an access token using client credentials to authorize API requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2a. [Option 1] Fetch Contact Methods - LEGACY_USER_GUID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{retail_user_legacy_user_guid}}/contact-methods",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{retail_user_legacy_user_guid}}",
+                    "contact-methods"
+                  ]
+                },
+                "description": "Retrieve contact methods using the legacy customer GUID without `userIdType`."
+              },
+              "response": []
+            },
+            {
+              "name": "2b. [Option 2] Fetch Contact Methods - CUSTOMER_ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{retail_user_legacy_user_guid}}/contact-methods?userIdType=CUSTOMER_ID",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{retail_user_legacy_user_guid}}",
+                    "contact-methods"
+                  ],
+                  "query": [
+                    {
+                      "key": "userIdType",
+                      "value": "CUSTOMER_ID"
+                    }
+                  ]
+                },
+                "description": "Retrieve contact methods using `userIdType=CUSTOMER_ID`."
+              },
+              "response": []
+            },
+            {
+              "name": "2c. [Option 3] Fetch Contact Methods - LOGIN_ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{retail_user_login_id}}/contact-methods?userIdType=LOGIN_ID",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{retail_user_login_id}}",
+                    "contact-methods"
+                  ],
+                  "query": [
+                    {
+                      "key": "userIdType",
+                      "value": "LOGIN_ID"
+                    }
+                  ]
+                },
+                "description": "Retrieve contact methods using `userIdType=LOGIN_ID`."
+              },
+              "response": []
+            }
+          ],
+          "description": "## \ud83d\udd04 Retail User \u2013 Fetch Contact Methods Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2a | [Option 1] Fetch Contact Methods - LEGACY_USER_GUID | Retrieve contact methods using the legacy customer GUID without `userIdType`. |\n| 2b | [Option 2] Fetch Contact Methods - CUSTOMER_ID | Retrieve contact methods using `userIdType=CUSTOMER_ID`. |\n| 2c | [Option 3] Fetch Contact Methods - LOGIN_ID | Retrieve contact methods using `userIdType=LOGIN_ID`. |"
+        },
+        {
+          "id": "6b2037f1-18d5-449e-94a5-4e2e70043338",
+          "name": "\ud83d\udd17 Update Contact Info",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an access token using client credentials to authorize API requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2. Update Contact Info - Email Address",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userIdType\": \"LOGIN_ID\",\n  \"email\": {\n    \"emailAddress\": \"{{contact_email_address}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{retail_user_login_id}}:contact-info",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{retail_user_login_id}}:contact-info"
+                  ]
+                },
+                "description": "Update the customer email contact using `LOGIN_ID` and `contact_email_address`."
+              },
+              "response": []
+            }
+          ],
+          "description": "## \ud83d\udd04 Retail User \u2013 Update Contact Info Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Update Contact Info - Email Address | Update the customer email contact using `LOGIN_ID` and `contact_email_address`. |"
+        }
+      ]
+    },
+    {
+      "name": "\ud83c\udfe2 Business User",
+      "item": [
+        {
+          "id": "6796c423-34ac-4cf0-a11c-e2cc55b3c60c",
+          "name": "\ud83d\udd17 Fetch Contact Methods",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an access token using client credentials to authorize API requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2a. [Option 1] Fetch Contact Methods - LEGACY_USER_GUID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{business_user_legacy_user_guid}}/contact-methods",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{business_user_legacy_user_guid}}",
+                    "contact-methods"
+                  ]
+                },
+                "description": "Retrieve contact methods using the legacy customer GUID without `userIdType`."
+              },
+              "response": []
+            },
+            {
+              "name": "2b. [Option 2] Fetch Contact Methods - CUSTOMER_ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{business_user_legacy_user_guid}}/contact-methods?userIdType=CUSTOMER_ID",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{business_user_legacy_user_guid}}",
+                    "contact-methods"
+                  ],
+                  "query": [
+                    {
+                      "key": "userIdType",
+                      "value": "CUSTOMER_ID"
+                    }
+                  ]
+                },
+                "description": "Retrieve contact methods using `userIdType=CUSTOMER_ID`."
+              },
+              "response": []
+            },
+            {
+              "name": "2c. [Option 3] Fetch Contact Methods - LOGIN_ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{business_user_login_id}}/contact-methods?userIdType=LOGIN_ID",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{business_user_login_id}}",
+                    "contact-methods"
+                  ],
+                  "query": [
+                    {
+                      "key": "userIdType",
+                      "value": "LOGIN_ID"
+                    }
+                  ]
+                },
+                "description": "Retrieve contact methods using `userIdType=LOGIN_ID`."
+              },
+              "response": []
+            }
+          ],
+          "description": "## \ud83d\udd04 Business User \u2013 Fetch Contact Methods Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2a | [Option 1] Fetch Contact Methods - LEGACY_USER_GUID | Retrieve contact methods using the legacy customer GUID without `userIdType`. |\n| 2b | [Option 2] Fetch Contact Methods - CUSTOMER_ID | Retrieve contact methods using `userIdType=CUSTOMER_ID`. |\n| 2c | [Option 3] Fetch Contact Methods - LOGIN_ID | Retrieve contact methods using `userIdType=LOGIN_ID`. |"
+        },
+        {
+          "id": "6d15f660-0a14-4d59-b94f-600e19f55a4f",
+          "name": "\ud83d\udd17 Update Contact Info",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an access token using client credentials to authorize API requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2. Update Contact Info - Email Address",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userIdType\": \"LOGIN_ID\",\n  \"email\": {\n    \"emailAddress\": \"{{business_contact_email_address}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{business_user_login_id}}:contact-info",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{business_user_login_id}}:contact-info"
+                  ]
+                },
+                "description": "Update the customer email contact using `LOGIN_ID` and `business_contact_email_address`."
+              },
+              "response": []
+            }
+          ],
+          "description": "## \ud83d\udd04 Business User \u2013 Update Contact Info Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an access token using client credentials to authorize API requests. |\n| 2 | Update Contact Info - Email Address | Update the customer email contact using `LOGIN_ID` and `business_contact_email_address`. |"
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "const requiredVars = [",
+          "    \"apigee_base_url\",",
+          "    \"client_id\",",
+          "    \"client_secret\",",
+          "    \"institution_id\"",
+          "];",
+          "",
+          "const missingVars = requiredVars.filter(varName => !pm.environment.get(varName));",
+          "",
+          "if (missingVars.length > 0) {",
+          "    throw new Error(",
+          "        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
+          "    );",
+          "}"
+        ]
+      }
+    }
+  ]
+}

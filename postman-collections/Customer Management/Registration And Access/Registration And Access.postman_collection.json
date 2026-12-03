@@ -1,0 +1,743 @@
+{
+  "info": {
+    "_postman_id": "d2c73d56-5173-4922-abe5-200b7aea36cb",
+    "name": "Customer Management - Registration And Access",
+    "description": "This Postman collection supports API testing of the Registration And Access operations, including customer registration, password reset (OTP), and user unlock flows.\n\n# Quick Links\n\n👤 Retail User\n\n- Register New Customer\n- Reset Password\n- Unlock User",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "8321995"
+  },
+  "item": [
+    {
+      "name": "👤 Retail User",
+      "item": [
+        {
+          "id": "305fd770-ef1b-4d65-ae9e-d4857f8805b7",
+          "name": "🔗 Register New Customer",
+          "item": [
+            {
+              "name": "1. Generate Access Token (OAuth V1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const xml2js = require('xml2js');",
+                      "",
+                      "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                      "    if (error) {",
+                      "        console.error(\"Error parsing XML:\", error);",
+                      "        return;",
+                      "    }",
+                      "",
+                      "    const accessToken = jsonData.token.access_token[0];",
+                      "",
+                      "    pm.environment.set(\"access_token\", accessToken);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "di_tid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "di_fiid",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/xml",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/oauth/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "oauth",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an OAuth V1 access token using client credentials to authorize customer registration."
+              },
+              "response": []
+            },
+            {
+              "name": "2. Register New Customer",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "(function () {",
+                      "    function randomInt(min, max) {",
+                      "        return Math.floor(Math.random() * (max - min + 1)) + min;",
+                      "    }",
+                      "",
+                      "    function pick(chars) {",
+                      "        return chars.charAt(randomInt(0, chars.length - 1));",
+                      "    }",
+                      "",
+                      "    function shuffle(str) {",
+                      "        var arr = str.split(\"\");",
+                      "        for (var i = arr.length - 1; i > 0; i--) {",
+                      "            var j = randomInt(0, i);",
+                      "            var tmp = arr[i];",
+                      "            arr[i] = arr[j];",
+                      "            arr[j] = tmp;",
+                      "        }",
+                      "        return arr.join(\"\");",
+                      "    }",
+                      "",
+                      "    function randomDigits(length) {",
+                      "        var digits = \"\";",
+                      "        for (var i = 0; i < length; i++) {",
+                      "            digits += String(randomInt(0, 9));",
+                      "        }",
+                      "        return digits;",
+                      "    }",
+                      "",
+                      "    function randomMemberNumber() {",
+                      "        var memberNumber = String(randomInt(1, 9));",
+                      "        while (memberNumber.length < 9) {",
+                      "            memberNumber += String(randomInt(0, 9));",
+                      "        }",
+                      "        return memberNumber;",
+                      "    }",
+                      "",
+                      "    var loginMin = Number(pm.environment.get(\"registration_login_id_min_length\") || 8);",
+                      "    var loginMax = Number(pm.environment.get(\"registration_login_id_max_length\") || 20);",
+                      "    var passwordMin = Number(pm.environment.get(\"registration_password_min_length\") || 6);",
+                      "    var passwordMax = Number(pm.environment.get(\"registration_password_max_length\") || 32);",
+                      "    var letters = \"abcdefghijklmnopqrstuvwxyz\";",
+                      "    var numbers = \"0123456789\";",
+                      "",
+                      "    function randomLoginId(memberNumber) {",
+                      "        var loginId;",
+                      "        var attempts = 0;",
+                      "        do {",
+                      "            var length = randomInt(loginMin, loginMax);",
+                      "            var chars = pick(letters);",
+                      "            var pool = letters + numbers;",
+                      "            while (chars.length < length) {",
+                      "                chars += pick(pool);",
+                      "            }",
+                      "            loginId = shuffle(chars);",
+                      "            attempts++;",
+                      "        } while ((loginId === memberNumber || /^[0-9]+$/.test(loginId)) && attempts < 100);",
+                      "        return loginId;",
+                      "    }",
+                      "",
+                      "    function isPasswordAllowed(loginId, password) {",
+                      "        if (!password || password === loginId) {",
+                      "            return false;",
+                      "        }",
+                      "        if (loginId.indexOf(password) !== -1 || password.indexOf(loginId) !== -1) {",
+                      "            return false;",
+                      "        }",
+                      "        if (/\\s/.test(password)) {",
+                      "            return false;",
+                      "        }",
+                      "        var hasLetter = /[A-Za-z]/.test(password);",
+                      "        var hasNumber = /[0-9]/.test(password);",
+                      "        var hasSpecial = /[@$*_\\-=\\.!~]/.test(password);",
+                      "        var classes = (hasLetter ? 1 : 0) + (hasNumber ? 1 : 0) + (hasSpecial ? 1 : 0);",
+                      "        return password.length >= passwordMin && password.length <= passwordMax && classes >= 2;",
+                      "    }",
+                      "",
+                      "    function randomPassword(loginId) {",
+                      "        var password;",
+                      "        var attempts = 0;",
+                      "        do {",
+                      "            password = \"Pass\" + String(randomInt(1000, 9999)) + \"!\";",
+                      "            attempts++;",
+                      "        } while (!isPasswordAllowed(loginId, password) && attempts < 100);",
+                      "        if (!isPasswordAllowed(loginId, password)) {",
+                      "            password = \"Zy9!\" + String(randomInt(100000, 999999));",
+                      "        }",
+                      "        return password;",
+                      "    }",
+                      "",
+                      "    var memberNumber = randomMemberNumber();",
+                      "    var ssn = randomDigits(9);",
+                      "    var loginId = randomLoginId(memberNumber);",
+                      "    var password = randomPassword(loginId);",
+                      "",
+                      "    pm.environment.set(\"registration_member_number\", memberNumber);",
+                      "    pm.environment.set(\"registration_ssn\", ssn);",
+                      "    pm.environment.set(\"registration_login_id\", loginId);",
+                      "    pm.environment.set(\"registration_password\", password);",
+                      "    pm.environment.set(\"registration_email\", loginId + \"@example.com\");",
+                      "",
+                      "    console.log(\"Generated registration_member_number:\", memberNumber);",
+                      "    console.log(\"Generated registration_ssn:\", ssn);",
+                      "    console.log(\"Generated registration_login_id:\", loginId);",
+                      "    console.log(\"Generated registration_password:\", password);",
+                      "})();"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "di_tid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"FICustomer\": {\n    \"id\": {\n      \"value\": \"0\",\n      \"type\": \"GUID\"\n    },\n    \"fiId\": {\n      \"value\": \"{{institution_id}}\"\n    },\n    \"memberNumber\": \"{{registration_member_number}}\",\n    \"person\": {\n      \"personName\": {\n        \"lastName\": \"{{registration_last_name}}\",\n        \"firstName\": \"{{registration_first_name}}\"\n      },\n      \"contactInfo\": {\n        \"emailAddress\": \"{{registration_email}}\",\n        \"postalAddress\": [\n          {\n            \"street\": \"{{registration_street}}\",\n            \"address1\": \"{{registration_address1}}\",\n            \"city\": \"{{registration_city}}\",\n            \"state\": \"{{registration_state}}\",\n            \"postalCode\": \"{{registration_postal_code}}\",\n            \"country\": \"{{registration_country}}\"\n          }\n        ],\n        \"phoneNumber\": [\n          {\n            \"number\": \"{{registration_phone}}\"\n          }\n        ]\n      },\n      \"birthDate\": \"{{registration_birth_date}}\"\n    },\n    \"channelInfos\": {\n      \"channelInfo\": [\n        {\n          \"channelType\": \"TPV_API\",\n          \"credential\": {\n            \"loginId\": \"{{registration_login_id}}\",\n            \"password\": \"{{registration_password}}\"\n          }\n        }\n      ]\n    },\n    \"acceptedDisclosure\": \"false\",\n    \"userType\": \"PRIMARY\",\n    \"motherMaidenName\": \"{{registration_mother_maiden_name}}\",\n    \"ssn\": \"{{registration_ssn}}\",\n    \"hostCredential\": {\n      \"password\": \"{{registration_host_pin}}\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/registration/v4/fis/{{institution_id}}/fiCustomers",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "registration",
+                    "v4",
+                    "fis",
+                    "{{institution_id}}",
+                    "fiCustomers"
+                  ]
+                },
+                "description": "Register a new customer with dynamically generated credentials and personal data."
+              },
+              "response": []
+            }
+          ],
+          "description": "## 🔄 Register New Customer Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token (OAuth V1) | Obtain an OAuth V1 access token using client credentials to authorize customer registration. |\n| 2 | Register New Customer | Register a new customer with dynamically generated credentials and personal data. |"
+        },
+        {
+          "id": "4651ae6e-d787-4f0f-9a89-0489e1220bed",
+          "name": "🔗 Reset Password",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token_for_reset\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id_for_reset}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an OAuth V2 access token for the reset-password institution to authorize reset password requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2. Fetch Contact Methods",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const jsonData = pm.response.json();",
+                      "    if (jsonData.contactMethods && jsonData.contactMethods.length > 0) {",
+                      "        pm.environment.set(\"contact_method_id\", jsonData.contactMethods[0].id);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token_for_reset}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{customerIdForReset}}/contact-methods",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{customerIdForReset}}",
+                    "contact-methods"
+                  ]
+                },
+                "description": "Retrieve contact methods for the customer before sending a one-time passcode."
+              },
+              "response": []
+            },
+            {
+              "name": "3. Reset Password - Send One-time Passcode",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token_for_reset}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contactMethodId\": \"{{contact_method_id}}\",\n  \"protocol\": \"SMS\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{customerIdForReset}}:reset-password",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{customerIdForReset}}:reset-password"
+                  ]
+                },
+                "description": "Send a one-time passcode to the selected contact method for password reset."
+              },
+              "response": []
+            }
+          ],
+          "description": "## 🔄 Reset Password Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an OAuth V2 access token for the reset-password institution. |\n| 2 | Fetch Contact Methods | Retrieve contact methods for the customer before sending a one-time passcode. |\n| 3 | Reset Password - Send One-time Passcode | Send a one-time passcode to the selected contact method for password reset. |"
+        },
+        {
+          "id": "5584b298-7ecd-4369-be7d-512e94955dd4",
+          "name": "🔗 Unlock User",
+          "item": [
+            {
+              "name": "1. Generate Access Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const jsonData = pm.response.json();",
+                      "const accessToken = jsonData.access_token;",
+                      "",
+                      "pm.environment.set(\"access_token\", accessToken);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "password",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "transactionid",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "client_credentials",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/oauth2/v1/token",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "oauth2",
+                    "v1",
+                    "token"
+                  ]
+                },
+                "description": "Obtain an OAuth V2 access token using client credentials to authorize unlock user requests."
+              },
+              "response": []
+            },
+            {
+              "name": "2. Lock User (CAS)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{cas_auth_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "intuit_appId",
+                    "value": "InstitutionUsersService",
+                    "type": "text"
+                  },
+                  {
+                    "key": "intuit_offeringId",
+                    "value": "InstitutionUsersService",
+                    "type": "text"
+                  },
+                  {
+                    "key": "intuit_originatingIp",
+                    "value": "127.0.0.1",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{cas_base_url}}/v3/fis/{{institution_id}}/fiCustomers/{{customerId}}?method=lockUser",
+                  "host": [
+                    "{{cas_base_url}}"
+                  ],
+                  "path": [
+                    "v3",
+                    "fis",
+                    "{{institution_id}}",
+                    "fiCustomers",
+                    "{{customerId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "method",
+                      "value": "lockUser"
+                    }
+                  ]
+                },
+                "description": "Lock the user via CAS to set up the unlock user test scenario."
+              },
+              "response": []
+            },
+            {
+              "name": "3. Unlock User",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "correlationId",
+                    "value": "{{$guid}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/customers/{{customerId}}:unlock-user",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "customers",
+                    "{{customerId}}:unlock-user"
+                  ]
+                },
+                "description": "Unlock the specified user without requiring a password reset."
+              },
+              "response": []
+            }
+          ],
+          "description": "## 🔄 Unlock User Flow\n\n| **Step** | Request Name | **Description** |\n| --- | --- | --- |\n| 1 | Generate Access Token | Obtain an OAuth V2 access token using client credentials to authorize unlock user requests. |\n| 2 | Lock User (CAS) | Lock the user via CAS to set up the unlock user test scenario. |\n| 3 | Unlock User | Unlock the specified user without requiring a password reset. |"
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "const requiredVars = [",
+          "    \"apigee_base_url\",",
+          "    \"client_id\",",
+          "    \"client_secret\",",
+          "    \"institution_id\"",
+          "];",
+          "",
+          "const missingVars = requiredVars.filter(varName => !pm.environment.get(varName));",
+          "",
+          "if (missingVars.length > 0) {",
+          "    throw new Error(",
+          "        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
+          "    );",
+          "}"
+        ]
+      }
+    }
+  ]
+}

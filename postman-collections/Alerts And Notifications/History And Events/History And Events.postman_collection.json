@@ -1,0 +1,912 @@
+{
+	"info": {
+		"_postman_id": "efa2445c-06b8-474c-909c-c762bce474bf",
+		"name": "Alerts And Notifications - History And Events",
+		"description": "Postman collection for the **Alerts And Notifications - History And Events** APIs, for Retail users.\n\n# Overview\n\nEach operation has a **Positive** folder. Negative scenarios are kept in the `internal-new-host` collection only.\n\n- **List Alert History** - `GET /v1/alert-history` (`listAlertHistoryV1`), with date-range, alert-type and delivery-status filters\n- **Get Alert History Content** - `GET /v1/alert-history-content` (`getAlertHistoryContentV1`); positive flow is **1 -> 2a -> 2** (`2a` resolves `alertHistoryId`)\n- **Publish Alert Event** - `POST /v1/realtime-events` (`publishAlertEventsV1`), returns 202\n\nAuthentication: OAuth 2.0 `client_credentials` (`POST /oauth2/v1/token`, HTTP Basic with the Apigee app credentials). With this grant, user context is supplied with `hostUserId` (or `loginId`).\n\n# Environment\n\nSelect one of `apigee-history-and-events-<env>` and fill in the blank values before running. **Do not commit real credentials.**\n\n| Variable | Purpose |\n| --- | --- |\n| `apigee_base_url` | Gateway host for the environment |\n| `client_id` / `client_secret` | Apigee app credentials (the app's API products must include the History And Events proxies) |\n| `institution_id` | Financial institution ID, for example `00516` |\n| `retail_user_host_user_id` / `retail_user_login_id` | User context (one is required; they are mutually exclusive) |\n| `institution_customer_id` | Optional `institutionCustomerId` header (disabled by default) |\n| `alert_type_names` | Comma-separated alert types for the alert-type filter |\n| `history_days_back` | Size of the date-range filter in days (default 30) |\n| `event_domain_type` / `event_type` / `event_source` | Used to build the Publish Alert Event body |\n| `access_token`, `alert_history_id`, `alert_event_id` | Set automatically by test scripts |\n",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "👤 Retail User",
+			"item": [
+				{
+					"name": "🔗 List Alert History",
+					"item": [
+						{
+							"name": "Positive",
+							"item": [
+								{
+									"name": "Client Credential",
+									"item": [
+										{
+											"name": "1. Generate Access Token",
+											"request": {
+												"method": "POST",
+												"header": [
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "institutionId",
+														"value": "{{institution_id}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "Content-Type",
+														"value": "application/x-www-form-urlencoded",
+														"type": "text"
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/oauth2/v1/token",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"oauth2",
+														"v1",
+														"token"
+													]
+												},
+												"auth": {
+													"type": "basic",
+													"basic": [
+														{
+															"key": "password",
+															"value": "{{client_secret}}",
+															"type": "string"
+														},
+														{
+															"key": "username",
+															"value": "{{client_id}}",
+															"type": "string"
+														}
+													]
+												},
+												"body": {
+													"mode": "urlencoded",
+													"urlencoded": [
+														{
+															"key": "grant_type",
+															"value": "client_credentials",
+															"type": "text"
+														}
+													]
+												},
+												"description": "Issues an OAuth 2.0 access token with the `client_credentials` grant using the Apigee app `client_id` / `client_secret` (HTTP Basic).\n\n```\nPOST /oauth2/v1/token\n```"
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Access token issued (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const jsonData = pm.response.json();",
+															"    pm.expect(jsonData.access_token, 'access_token').to.be.a('string').and.not.empty;",
+															"    pm.environment.set('access_token', jsonData.access_token);",
+															"});"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "2. List Alert History",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history?hostUserId={{retail_user_host_user_id}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														}
+													]
+												},
+												"description": "Retrieve alert history (`listAlertHistoryV1`).\n\n```\nGET /v1/alert-history?hostUserId={{retail_user_host_user_id}}\n```\n\nOptional filters: `accountIds`, `alertTypeNames`, `startDate`, `endDate`, `emailStatus`, `smsStatus`, `pushStatus`, `readFlag`, `eventIds`, `id`."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const body = pm.response.json();",
+															"    pm.expect(body.alertHistorySummaryResources, 'alertHistorySummaryResources').to.be.an('array');",
+															"});",
+															"",
+															"// Remember the first record so 'Get Alert History Content' can use it.",
+															"const rows = (pm.response.json().alertHistorySummaryResources) || [];",
+															"if (rows.length > 0) {",
+															"    pm.environment.set('alert_history_id', String(rows[0].alertHistoryId));",
+															"    pm.environment.set('alert_event_id', rows[0].eventId || '');",
+															"} else {",
+															"    pm.environment.unset('alert_history_id');",
+															"    pm.environment.unset('alert_event_id');",
+															"}"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "3. List Alert History By Date Range",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history?hostUserId={{retail_user_host_user_id}}&startDate={{history_start_date}}&endDate={{history_end_date}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														},
+														{
+															"key": "startDate",
+															"value": "{{history_start_date}}"
+														},
+														{
+															"key": "endDate",
+															"value": "{{history_end_date}}"
+														}
+													]
+												},
+												"description": "Filters history to the last `history_days_back` days (default 30)."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "prerequest",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"// Build a yyyy-MM-dd window ending today and starting history_days_back days ago (default 30).",
+															"const days = parseInt(pm.environment.get('history_days_back') || '30', 10);",
+															"const fmt = (d) => d.toISOString().slice(0, 10);",
+															"const end = new Date();",
+															"const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000);",
+															"pm.variables.set('history_start_date', fmt(start));",
+															"pm.variables.set('history_end_date', fmt(end));"
+														]
+													}
+												},
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history for date range returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"});"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "4. List Alert History By Alert Type",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history?hostUserId={{retail_user_host_user_id}}&alertTypeNames={{alert_type_names}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														},
+														{
+															"key": "alertTypeNames",
+															"value": "{{alert_type_names}}"
+														}
+													]
+												},
+												"description": "Filters history by comma-separated `alertTypeNames` (env `alert_type_names`)."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history for alert types returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"});"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "5. List Alert History By Delivery Status",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history?hostUserId={{retail_user_host_user_id}}&emailStatus=SUCCESS&smsStatus=SUCCESS&pushStatus=SUCCESS&readFlag=false",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														},
+														{
+															"key": "emailStatus",
+															"value": "SUCCESS"
+														},
+														{
+															"key": "smsStatus",
+															"value": "SUCCESS"
+														},
+														{
+															"key": "pushStatus",
+															"value": "SUCCESS"
+														},
+														{
+															"key": "readFlag",
+															"value": "false"
+														}
+													]
+												},
+												"description": "Filters on channel delivery status (`SUCCESS`, `FAILURE`, `IN_PROCESS`) and unread items."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history by delivery status returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"});"
+														]
+													}
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "🔗 Get Alert History Content",
+					"item": [
+						{
+							"name": "Positive",
+							"item": [
+								{
+									"name": "Client Credential",
+									"item": [
+										{
+											"name": "1. Generate Access Token",
+											"request": {
+												"method": "POST",
+												"header": [
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "institutionId",
+														"value": "{{institution_id}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "Content-Type",
+														"value": "application/x-www-form-urlencoded",
+														"type": "text"
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/oauth2/v1/token",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"oauth2",
+														"v1",
+														"token"
+													]
+												},
+												"auth": {
+													"type": "basic",
+													"basic": [
+														{
+															"key": "password",
+															"value": "{{client_secret}}",
+															"type": "string"
+														},
+														{
+															"key": "username",
+															"value": "{{client_id}}",
+															"type": "string"
+														}
+													]
+												},
+												"body": {
+													"mode": "urlencoded",
+													"urlencoded": [
+														{
+															"key": "grant_type",
+															"value": "client_credentials",
+															"type": "text"
+														}
+													]
+												},
+												"description": "Issues an OAuth 2.0 access token with the `client_credentials` grant using the Apigee app `client_id` / `client_secret` (HTTP Basic).\n\n```\nPOST /oauth2/v1/token\n```"
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Access token issued (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const jsonData = pm.response.json();",
+															"    pm.expect(jsonData.access_token, 'access_token').to.be.a('string').and.not.empty;",
+															"    pm.environment.set('access_token', jsonData.access_token);",
+															"});"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "2a. List Alert History (resolve alertHistoryId)",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history?hostUserId={{retail_user_host_user_id}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														}
+													]
+												},
+												"description": "Looks up an existing alert history record so its content can be fetched."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const body = pm.response.json();",
+															"    pm.expect(body.alertHistorySummaryResources, 'alertHistorySummaryResources').to.be.an('array');",
+															"});",
+															"",
+															"// Remember the first record so 'Get Alert History Content' can use it.",
+															"const rows = (pm.response.json().alertHistorySummaryResources) || [];",
+															"if (rows.length > 0) {",
+															"    pm.environment.set('alert_history_id', String(rows[0].alertHistoryId));",
+															"    pm.environment.set('alert_event_id', rows[0].eventId || '');",
+															"} else {",
+															"    pm.environment.unset('alert_history_id');",
+															"    pm.environment.unset('alert_event_id');",
+															"}"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "2. Get Alert History Content",
+											"request": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/alert-history-content?alertHistoryId={{alert_history_id}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"alert-history-content"
+													],
+													"query": [
+														{
+															"key": "alertHistoryId",
+															"value": "{{alert_history_id}}"
+														}
+													]
+												},
+												"description": "Retrieve the rendered content (email, SMS, push) of one alert (`getAlertHistoryContentV1`).\n\n```\nGET /v1/alert-history-content?alertHistoryId={{alert_history_id}}\n```"
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "prerequest",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"if (!pm.environment.get('alert_history_id')) {",
+															"    throw new Error('No alert_history_id available. The user has no alert history yet: run \"Publish Alert Event\" and then \"List Alert History\" first.');",
+															"}"
+														]
+													}
+												},
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert history content returned (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const body = pm.response.json();",
+															"    pm.expect(body).to.have.property('alertHistoryId');",
+															"});"
+														]
+													}
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "🔗 Publish Alert Event",
+					"item": [
+						{
+							"name": "Positive",
+							"item": [
+								{
+									"name": "Client Credential",
+									"item": [
+										{
+											"name": "1. Generate Access Token",
+											"request": {
+												"method": "POST",
+												"header": [
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "institutionId",
+														"value": "{{institution_id}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "Content-Type",
+														"value": "application/x-www-form-urlencoded",
+														"type": "text"
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/oauth2/v1/token",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"oauth2",
+														"v1",
+														"token"
+													]
+												},
+												"auth": {
+													"type": "basic",
+													"basic": [
+														{
+															"key": "password",
+															"value": "{{client_secret}}",
+															"type": "string"
+														},
+														{
+															"key": "username",
+															"value": "{{client_id}}",
+															"type": "string"
+														}
+													]
+												},
+												"body": {
+													"mode": "urlencoded",
+													"urlencoded": [
+														{
+															"key": "grant_type",
+															"value": "client_credentials",
+															"type": "text"
+														}
+													]
+												},
+												"description": "Issues an OAuth 2.0 access token with the `client_credentials` grant using the Apigee app `client_id` / `client_secret` (HTTP Basic).\n\n```\nPOST /oauth2/v1/token\n```"
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Access token issued (HTTP 200)', function () {",
+															"    pm.response.to.have.status(200);",
+															"    const jsonData = pm.response.json();",
+															"    pm.expect(jsonData.access_token, 'access_token').to.be.a('string').and.not.empty;",
+															"    pm.environment.set('access_token', jsonData.access_token);",
+															"});"
+														]
+													}
+												}
+											]
+										},
+										{
+											"name": "2. Publish Alert Event",
+											"request": {
+												"method": "POST",
+												"header": [
+													{
+														"key": "Authorization",
+														"value": "Bearer {{access_token}}",
+														"type": "text"
+													},
+													{
+														"key": "transactionId",
+														"value": "{{$guid}}",
+														"type": "text"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "Content-Type",
+														"value": "application/json",
+														"type": "text"
+													},
+													{
+														"key": "institutionCustomerId",
+														"value": "{{institution_customer_id}}",
+														"type": "text",
+														"disabled": true
+													}
+												],
+												"url": {
+													"raw": "{{apigee_base_url}}/v1/realtime-events?hostUserId={{retail_user_host_user_id}}",
+													"host": [
+														"{{apigee_base_url}}"
+													],
+													"path": [
+														"v1",
+														"realtime-events"
+													],
+													"query": [
+														{
+															"key": "hostUserId",
+															"value": "{{retail_user_host_user_id}}"
+														},
+														{
+															"key": "loginId",
+															"value": "{{retail_user_login_id}}",
+															"disabled": true
+														}
+													]
+												},
+												"body": {
+													"mode": "raw",
+													"raw": "{\n  \"eventDomainType\": \"{{event_domain_type}}\",\n  \"eventDetails\": {\n    \"eventId\": \"{{$guid}}\",\n    \"eventType\": \"{{event_type}}\",\n    \"eventSource\": \"{{event_source}}\",\n    \"eventOccured\": \"{{$isoTimestamp}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"additionalInfo\": {}\n  }\n}",
+													"options": {
+														"raw": {
+															"language": "json"
+														}
+													}
+												},
+												"description": "Publish an event that triggers an alert notification (`publishAlertEventsV1`).\n\n```\nPOST /v1/realtime-events?hostUserId={{retail_user_host_user_id}}\n```\n\n`eventDomainType`: `AccountEvent`, `TransactionEvent`, `NotificationEvent` or `UserEvent`. Returns **202 Accepted**; delivery happens asynchronously, so the alert appears in *List Alert History* shortly afterwards."
+											},
+											"response": [],
+											"event": [
+												{
+													"listen": "test",
+													"script": {
+														"type": "text/javascript",
+														"packages": {},
+														"requests": {},
+														"exec": [
+															"pm.test('Alert event accepted (HTTP 202)', function () {",
+															"    pm.response.to.have.status(202);",
+															"});"
+														]
+													}
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					"// Pre-request script to check for required environment variables at the collection level",
+					"const requiredVars = [",
+					"    \"apigee_base_url\",",
+					"    \"client_id\",",
+					"    \"client_secret\",",
+					"    \"institution_id\"",
+					"];",
+					"",
+					"const mutuallyExclusiveVars = [",
+					"    \"retail_user_host_user_id\",",
+					"    \"retail_user_login_id\"",
+					"];",
+					"",
+					"const missingVars = requiredVars.filter(varName => !pm.environment.get(varName));",
+					"",
+					"// Check that at least one of the mutually exclusive variables is present",
+					"const hasAtLeastOne = mutuallyExclusiveVars.some(varName => pm.environment.get(varName));",
+					"if (!hasAtLeastOne) {",
+					"    missingVars.push(\"retail_user_host_user_id or retail_user_login_id (at least one required)\");",
+					"}",
+					"",
+					"if (missingVars.length > 0) {",
+					"    throw new Error(",
+					"        `Missing required environment variables: ${missingVars.join(\", \")}. Please set them in the active environment before running requests.`",
+					"    );",
+					"}"
+				]
+			}
+		}
+	]
+}
