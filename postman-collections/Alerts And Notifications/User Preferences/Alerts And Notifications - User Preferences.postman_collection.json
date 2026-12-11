@@ -1,0 +1,994 @@
+{
+  "info": {
+    "_postman_id": "c70c4eba-1f02-4626-9104-0c50913bff7d",
+    "name": "Alerts And Notifications - User Preferences",
+    "description": "Postman collection for **User Alert Preferences** (`/v1/alert-preferences`).\n\nPositive CRUD flow only; negative scenarios are in the `internal-new-host` collection.\n\nAuthentication: OAuth 2.0 `client_credentials` (`POST /oauth2/v1/token`). User context via `hostUserId` query parameter.\n\nSpec: `documentation/db-apx-prism-alert-preferences-services.yaml`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "38437102"
+  },
+  "item": [
+    {
+      "name": "Positive",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Get OAuth2 Access Token', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('access_token', jsonData.access_token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                },
+                {
+                  "key": "institution_id",
+                  "value": "{{institution_id}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Setup",
+          "item": [
+            {
+              "name": "2.0 Ensure Vendor Mapping",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "function hasValue(v) { return v !== undefined && v !== null && String(v).trim() !== ''; }",
+                      "if (!hasValue(pm.environment.get('mapped_vendor'))) {",
+                      "    pm.environment.set('mapped_vendor', 'CORELATION');",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "transactionId",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "institution-id",
+                    "value": "{{institution_id}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {\n    \"vendor\": \"{{mapped_vendor}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"active\": true\n  }\n]"
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/institutions/external-systems",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "institutions",
+                    "external-systems"
+                  ]
+                },
+                "description": "Maps FI to CORELATION vendor. Required before institution-alert-types create."
+              }
+            },
+            {
+              "name": "2.1 Create Alert Type",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "pm.environment.unset('alert_type_id');",
+                      "pm.environment.unset('institution_alert_type_id');",
+                      "const suffix = Math.floor(Math.random() * 900000 + 100000);",
+                      "pm.environment.set('alert_type_name', 'SampleTestAlert' + suffix);",
+                      "pm.collectionVariables.set('institution_channels', 'EMAIL');",
+                      "pm.environment.set('channel_type_name', 'EMAIL');"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Alert type created (201)', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('alert_type_id', body.alertTypeId);",
+                      "pm.environment.set('alert_type_name', body.alertTypeName);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "transactionId",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "institution-id",
+                    "value": "{{institution_id}}"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}"
+                  },
+                  {
+                    "key": "institutionCustomerId",
+                    "value": "{{retail_user_institution_user_id}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"alertTypeName\": \"{{alert_type_name}}\",\n    \"displayAlertTypeName\": \"Display name for {{alert_type_name}}\",\n    \"eventTypeDomain\": \"ACCOUNT\",\n    \"externalSystem\": \"CUSTOM_{{institution_id}}\",\n    \"userInputType\": \"THRESHOLD\",\n    \"status\": \"ACTIVE\",\n    \"description\": \"Sample description for alertType {{alert_type_name}}\",\n    \"institutionId\": \"{{institution_id}}\",\n    \"additionalInfo\": {},\n    \"alertCategory\": \"NOTIFICATION\",\n    \"channels\": \"EMAIL\"\n}"
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/alert-types",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "alert-types"
+                  ]
+                },
+                "description": "Mirrors `AlertPreferencesApi.createNewAlertType()`."
+              },
+              "response": []
+            },
+            {
+              "name": "2.2 Create Institution Alert Type Mapping",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Institution alert type mapping (201 or 409)', function () {",
+                      "    pm.expect([201, 409]).to.include(pm.response.code);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.institutionAlertTypeId) {",
+                      "    pm.environment.set('institution_alert_type_id', body.institutionAlertTypeId);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "transactionId",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "institution-id",
+                    "value": "{{institution_id}}"
+                  },
+                  {
+                    "key": "institutionId",
+                    "value": "{{institution_id}}"
+                  },
+                  {
+                    "key": "institutionCustomerId",
+                    "value": "{{retail_user_institution_user_id}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"alertTypeName\": \"{{alert_type_name}}\",\n  \"statusOptd\": \"ACTIVE\",\n  \"reason\": \"Controlling channels enablement in institution level\",\n  \"channelsOptd\": \"{{institution_channels}}\",\n  \"institutionId\": \"{{institution_id}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/institution-alert-types",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "institution-alert-types"
+                  ]
+                },
+                "description": "Enables alert type for institution with **EMAIL only** (`channelsOptd`). SMS/PUSH often fail with PRMVAL_10015 unless explicitly configured. Run 2.1 immediately before this step."
+              }
+            },
+            {
+              "name": "2.3 Resolve Account ID (List Accounts)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('List accounts returns 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const jsonData = pm.response.json();",
+                      "const accounts = jsonData.accounts || [];",
+                      "pm.test('User has at least one account', function () {",
+                      "    pm.expect(accounts.length).to.be.above(0);",
+                      "});",
+                      "const accountNumber = pm.environment.get('account_number');",
+                      "let account = accounts[0];",
+                      "if (accountNumber) {",
+                      "    const match = accounts.find(a => a.accountNumber === accountNumber);",
+                      "    if (match) { account = match; }",
+                      "}",
+                      "pm.environment.set('account_id', account.id);",
+                      "if (account.accountExternalId) {",
+                      "    pm.environment.set('external_id', account.accountExternalId);",
+                      "} else if (account.externalId) {",
+                      "    pm.environment.set('external_id', account.externalId);",
+                      "}",
+                      "console.log('Resolved account_id:', account.id, 'external_id:', pm.environment.get('external_id'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  },
+                  {
+                    "key": "transactionId",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "institution-id",
+                    "value": "{{institution_id}}"
+                  },
+                  {
+                    "key": "institutionCustomerId",
+                    "value": "{{retail_user_institution_user_id}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apigee_base_url}}/v1/accounts?hostUserId={{retail_user_host_user_id}}",
+                  "host": [
+                    "{{apigee_base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "accounts"
+                  ],
+                  "query": [
+                    {
+                      "key": "hostUserId",
+                      "value": "{{retail_user_host_user_id}}"
+                    }
+                  ]
+                },
+                "description": "Sets **`account_id`** (opaque id) and **`external_id`** from CBS. Using a numeric account number in `account_id` often causes **`PRMSYS_10009`** on preference create."
+              },
+              "response": []
+            },
+            {
+              "name": "2.4 Validate Create Context",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Create context is ready', function () {",
+                      "    pm.expect(pm.environment.get('retail_user_institution_user_id')).to.be.a('string').and.not.empty;",
+                      "    pm.expect(pm.environment.get('account_id')).to.be.a('string').and.not.empty;",
+                      "    pm.expect(pm.environment.get('external_id')).to.be.a('string').and.not.empty;",
+                      "    pm.expect(pm.environment.get('alert_type_name')).to.be.a('string').and.not.empty;",
+                      "    pm.expect(pm.environment.get('channel_type_name')).to.be.a('string').and.not.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "https://postman-echo.com/get",
+                  "protocol": "https",
+                  "host": [
+                    "postman-echo",
+                    "com"
+                  ],
+                  "path": [
+                    "get"
+                  ]
+                },
+                "description": "Validates setup env vars via collection prerequest. Uses Postman Echo so this step does **not** call `/v1/alert-preferences` without `hostUserId` (that returns `PRMSYS_10015` on Apigee)."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3. Create User Alert Preference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('User preference created (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const prefIds = body.alertPreferences",
+                  "    ? body.alertPreferences.map(p => p.alertPreferenceDetails && p.alertPreferenceDetails.alertPrefId).filter(Boolean)",
+                  "    : [];",
+                  "pm.test('Response contains alertPrefId', function () {",
+                  "    pm.expect(prefIds.length).to.be.above(0);",
+                  "});",
+                  "pm.environment.set('alert_preference_id', String(prefIds[0]));",
+                  "pm.environment.set('alert_preference_payload', JSON.stringify(body));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"additionalInfo\": {},\n    \"alertOpted\": true,\n    \"alertPreferenceAccountDetails\": {\n        \"accountExternalId\": \"{{external_id}}\",\n        \"accountId\": \"{{account_id}}\",\n        \"cardNumber\": \"{{card_number}}\"\n    },\n    \"alertPreferenceDetails\": {\n        \"alertTypeName\": \"{{alert_type_name}}\",\n        \"channelTypeName\": \"{{channel_type_name}}\",\n        \"externalId\": \"{{external_id}}\",\n        \"institutionCustomerId\": \"{{retail_user_institution_user_id}}\",\n        \"institutionId\": \"{{institution_id}}\"\n    },\n    \"allowCallback\": true,\n    \"defaultPreferences\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences?hostUserId={{retail_user_host_user_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences"
+              ],
+              "query": [
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}",
+                  "description": "Required for client_credentials — Apigee resolves institutionCustomerId from this user."
+                }
+              ]
+            },
+            "description": "Creates a user alert preference.\n\n**Apigee requires all of these for client_credentials:**\n- Header `institutionCustomerId`\n- Header `institutionId`\n- Query `hostUserId` (or `loginId`)\n- Body `alertPreferenceDetails.institutionCustomerId`\n\nRun step 1 (token) and set `alert_type_name`, `account_id`, and `external_id` in the environment, then check Postman Console for the resolved payload."
+          },
+          "response": []
+        },
+        {
+          "name": "4. List User Alert Preferences",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('List preferences returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences"
+              ],
+              "query": [
+                {
+                  "key": "institutionCustomerId",
+                  "value": "{{retail_user_institution_user_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List with `institutionCustomerId` query + **`hostUserId`** (required for client_credentials on Apigee)."
+          },
+          "response": []
+        },
+        {
+          "name": "5. Get User Alert Preference by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Get preference by ID returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('alert_preference_snapshot', JSON.stringify(body));",
+                  "const details = body.alertPreferenceDetails || (body.alertPreferences && body.alertPreferences[0] && body.alertPreferences[0].alertPreferenceDetails);",
+                  "if (details && details.alertPrefId) {",
+                  "    pm.environment.set('alert_preference_id', String(details.alertPrefId));",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences/{{alert_preference_id}}?hostUserId={{retail_user_host_user_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences",
+                "{{alert_preference_id}}"
+              ],
+              "query": [
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}"
+                }
+              ]
+            },
+            "description": "GET by ID with **`hostUserId`** for client_credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "6. Update User Alert Preference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"additionalInfo\": {\n        \"THRESHOLD\": \"200\"\n    }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences/{{alert_preference_id}}?hostUserId={{retail_user_host_user_id}}&institutionCustomerId={{retail_user_institution_user_id}}&allowCallback=true",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences",
+                "{{alert_preference_id}}"
+              ],
+              "query": [
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}"
+                },
+                {
+                  "key": "institutionCustomerId",
+                  "value": "{{retail_user_institution_user_id}}"
+                },
+                {
+                  "key": "allowCallback",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "PUT uses the **step 5 GET** payload (collection var `alert_preference_snapshot`) with `THRESHOLD` set to `200` in prerequest — same as automation (`GET` body → string replace → `PUT`). Do not skip step 5.\n\nRequires **`hostUserId`** (+ headers) for client_credentials on Apigee."
+          },
+          "response": []
+        },
+        {
+          "name": "7. Delete User Alert Preference",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "",
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences/{{alert_preference_id}}?hostUserId={{retail_user_host_user_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences",
+                "{{alert_preference_id}}"
+              ],
+              "query": [
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}"
+                }
+              ]
+            },
+            "description": "DELETE with **`hostUserId`** for client_credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "8. Verify Preference Deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "",
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    });",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/alert-preferences/{{alert_preference_id}}?hostUserId={{retail_user_host_user_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "alert-preferences",
+                "{{alert_preference_id}}"
+              ],
+              "query": [
+                {
+                  "key": "hostUserId",
+                  "value": "{{retail_user_host_user_id}}"
+                }
+              ]
+            },
+            "description": "Post-delete GET with **`hostUserId`** for client_credentials."
+          },
+          "response": []
+        }
+      ],
+      "description": "Full CRUD flow for `/v1/alert-preferences`. Run requests in order."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "function hasValue(v) { return v !== undefined && v !== null && String(v).trim() !== ''; }",
+          "function resolveInstitutionCustomerId(requireForHostUser) {",
+          "    const fromEnv = pm.environment.get('retail_customer_id')",
+          "        || pm.environment.get('fi_customer_id')",
+          "        || pm.environment.get('retail_user_institution_user_id')",
+          "        || pm.environment.get('retail_user_legacy_user_guid')",
+          "        || pm.environment.get('publish_institution_customer_id');",
+          "    if (!hasValue(fromEnv)) {",
+          "        if (requireForHostUser) {",
+          "            throw new Error('institutionCustomerId is missing. Set retail_customer_id (and retail_user_host_user_id or retail_user_login_id) in the active environment — see apigee-user-preferences-qal|stg|prd.');",
+          "        }",
+          "        return '';",
+          "    }",
+          "    pm.environment.set('retail_user_institution_user_id', fromEnv);",
+          "    if (hasValue(pm.environment.get('retail_customer_id'))) {",
+          "        pm.environment.set('retail_user_institution_user_id', pm.environment.get('retail_customer_id'));",
+          "    }",
+          "    return pm.environment.get('retail_user_institution_user_id');",
+          "}",
+          "function looksLikeOpaqueAccountId(v) {",
+          "    if (!hasValue(v)) { return false; }",
+          "    const s = String(v).trim();",
+          "    return s.length > 15 && !/^\\d+$/.test(s);",
+          "}",
+          "function ensurePreferenceContext(requireCustomer) {",
+          "    resolveInstitutionCustomerId(requireCustomer);",
+          "    let accountId = pm.environment.get('account_id');",
+          "    if (!looksLikeOpaqueAccountId(accountId)) {",
+          "        const envOpaque = pm.environment.get('default_opaque_account_id');",
+          "        if (looksLikeOpaqueAccountId(envOpaque)) {",
+          "            pm.environment.set('account_id', envOpaque);",
+          "        } else {",
+          "            pm.environment.unset('account_id');",
+          "        }",
+          "    }",
+          "    let externalId = pm.environment.get('external_id');",
+          "    if (!hasValue(externalId)) {",
+          "        externalId = pm.collectionVariables.get('default_external_id');",
+          "        pm.environment.set('external_id', externalId);",
+          "    }",
+          "    if (!hasValue(pm.environment.get('channel_type_name'))) {",
+          "        pm.environment.set('channel_type_name', 'EMAIL');",
+          "    }",
+          "    if (!hasValue(pm.environment.get('card_number'))) {",
+          "        pm.environment.set('card_number', pm.collectionVariables.get('default_card_number'));",
+          "    }",
+          "}",
+          "function ensureCreatePreferenceReady() {",
+          "    ensurePreferenceContext(true);",
+          "    if (!looksLikeOpaqueAccountId(pm.environment.get('account_id'))) {",
+          "        throw new Error('account_id is missing or not an opaque CBS id. Run Setup 2.3 List Accounts (do not use display account numbers in account_id).');",
+          "    }",
+          "    const alertTypeName = pm.environment.get('alert_type_name');",
+          "    if (!hasValue(alertTypeName)) {",
+          "        throw new Error('alert_type_name is empty. Run Setup 2.0 → 2.1 → 2.2 before Create (do not skip). Create uses the SampleTestAlert from 2.1, not default_alert_type_name/CORELATION-LOWBAL.');",
+          "    }",
+          "    pm.environment.set('alert_type_name', alertTypeName);",
+          "}",
+          "const requestName = pm.info && pm.info.requestName ? pm.info.requestName : '';",
+          "if (requestName === '2.1 Create Alert Type') {",
+          "    pm.environment.unset('alert_type_id');",
+          "    pm.environment.unset('institution_alert_type_id');",
+          "    if (!hasValue(pm.environment.get('mapped_vendor'))) { pm.environment.set('mapped_vendor', 'CORELATION'); }",
+          "}",
+          "if (requestName === '2.2 Create Institution Alert Type Mapping') {",
+          "    if (!hasValue(pm.environment.get('alert_type_id'))) {",
+          "        throw new Error('Run 2.1 Create Alert Type first (alert_type_id is missing). Clear stale alert_type_name from other collections.');",
+          "    }",
+          "    pm.collectionVariables.set('institution_channels', 'EMAIL');",
+          "    pm.environment.set('channel_type_name', 'EMAIL');",
+          "}",
+          "function isCreatePreferencePost() {",
+          "    const rawUrl = pm.request.url.toString();",
+          "    return pm.request.method === 'POST' && rawUrl.includes('/v1/alert-preferences') && !rawUrl.match(/\\/v1\\/alert-preferences\\/[^/?]+/);",
+          "}",
+          "const needsCreatePreferenceReady = requestName === '2.4 Validate Create Context'",
+          "    || requestName === '3. Create User Alert Preference'",
+          "    || requestName === 'Create - missing transactionId'",
+          "    || (requestName === 'Missing transactionId' && isCreatePreferencePost());",
+          "if (needsCreatePreferenceReady) {",
+          "    ensureCreatePreferenceReady();",
+          "    if (requestName === '3. Create User Alert Preference' || requestName === 'Create - missing transactionId' || (requestName === 'Missing transactionId' && isCreatePreferencePost())) {",
+          "        const customerId = pm.environment.get('retail_user_institution_user_id');",
+          "        const institutionId = pm.environment.get('institution_id');",
+          "        const hostUserId = pm.environment.get('retail_user_host_user_id');",
+          "        pm.request.headers.upsert({ key: 'institutionCustomerId', value: customerId });",
+          "        pm.request.headers.upsert({ key: 'institutionId', value: institutionId });",
+          "        pm.request.headers.upsert({ key: 'institution-id', value: institutionId });",
+          "        if (hostUserId) {",
+          "            pm.request.url.addQueryParams([{ key: 'hostUserId', value: hostUserId }]);",
+          "        }",
+          "    }",
+          "}",
+          "function applyAlertPreferencesApigeeContext() {",
+          "    const rawUrl = pm.request.url.toString();",
+          "    if (!rawUrl.includes('/v1/alert-preferences')) {",
+          "        return;",
+          "    }",
+          "    if (requestName === '2.4 Validate Create Context' || requestName === 'Missing hostUserId') {",
+          "        return;",
+          "    }",
+          "    const customerId = resolveInstitutionCustomerId(true);",
+          "    const institutionId = pm.environment.get('institution_id');",
+          "    const hostUserId = pm.environment.get('retail_user_host_user_id');",
+          "    const loginId = pm.environment.get('retail_user_login_id');",
+          "    pm.request.headers.upsert({ key: 'institutionCustomerId', value: customerId });",
+          "    if (institutionId) {",
+          "        pm.request.headers.upsert({ key: 'institutionId', value: institutionId });",
+          "        pm.request.headers.upsert({ key: 'institution-id', value: institutionId });",
+          "    }",
+          "    const query = pm.request.url.getQueryString ? pm.request.url.getQueryString() : '';",
+          "    if (hostUserId && !query.includes('hostUserId=') && !query.includes('loginId=')) {",
+          "        pm.request.url.addQueryParams([{ key: 'hostUserId', value: hostUserId }]);",
+          "    } else if (!hostUserId && loginId && !query.includes('hostUserId=') && !query.includes('loginId=')) {",
+          "        pm.request.url.addQueryParams([{ key: 'loginId', value: loginId }]);",
+          "    } else if (!hostUserId && !loginId) {",
+          "        throw new Error('PRMSYS_10015: set retail_user_host_user_id or retail_user_login_id in the active environment for client_credentials.');",
+          "    }",
+          "}",
+          "applyAlertPreferencesApigeeContext();"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "prism_channels",
+      "value": "EMAIL,SMS,PUSH"
+    },
+    {
+      "key": "institution_channels",
+      "value": "EMAIL"
+    },
+    {
+      "key": "threshold_value",
+      "value": "100"
+    },
+    {
+      "key": "default_external_id",
+      "value": "accountExtern001"
+    },
+    {
+      "key": "default_card_number",
+      "value": "xxxx-xxxx-xxxx-2392"
+    },
+    {
+      "key": "default_preferences",
+      "value": "false"
+    },
+    {
+      "key": "alert_preference_snapshot",
+      "value": ""
+    },
+    {
+      "key": "invalid_alert_preference_id",
+      "value": "999999999"
+    }
+  ]
+}

@@ -1,0 +1,498 @@
+{
+  "info": {
+    "_postman_id": "b7c4bf71-df5d-4b67-b98c-7b9668e77e61",
+    "name": "Alerts And Notifications - Institution Preferences",
+    "description": "Postman collection for **Institution Alert Preferences** (`/v1/institution-alert-preferences`).\n\nPositive CRUD flow only; negative scenarios are in the `internal-new-host` collection.\n\nAuthentication: OAuth 2.0 `client_credentials` (`POST /oauth2/v1/token`).\n\nSpec: `documentation/db-apx-prism-alert-preferences-services.yaml`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "38437102"
+  },
+  "item": [
+    {
+      "name": "Positive",
+      "item": [
+        {
+          "name": "1. Generate Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get OAuth2 Access Token\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.access_token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"access_token\", jsonData.access_token);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "institutionId",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/oauth2/v1/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. List Institution Alert Preferences",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "(function () {",
+                  "    var px = pm.globals.get(\"pxlib\");",
+                  "    if (px) { try { eval(px); } catch (e) {} }",
+                  "    var expected = 200;",
+                  "    if (typeof startPXTest === \"function\") startPXTest(pm, false);",
+                  "    if (typeof expectResponseStatusCodeToBe === \"function\") {",
+                  "        expectResponseStatusCodeToBe(expected);",
+                  "    } else {",
+                  "        pm.test(\"Status code is \" + expected, function () { pm.response.to.have.status(expected); });",
+                  "    }",
+                  "    if (typeof endPXTest === \"function\") endPXTest();",
+                  "})();"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Create Institution Alert Preference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "",
+                  "const body = {",
+                  "    alertOpted: true,",
+                  "    channelTypeName: pm.environment.get(\"channel_type_name\") || \"EMAIL\",",
+                  "    alertTypeName: pm.environment.get(\"alert_type_name\"),",
+                  "    institutionId: pm.environment.get(\"institution_id\"),",
+                  "    additionalInfo: {}",
+                  "};",
+                  "pm.environment.set(\"create_institution_preference_body\", JSON.stringify(body, null, 2));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "(function () {",
+                  "    var px = pm.globals.get(\"pxlib\");",
+                  "    if (px) { try { eval(px); } catch (e) {} }",
+                  "    var expected = 201;",
+                  "    if (typeof startPXTest === \"function\") startPXTest(pm, false);",
+                  "    if (typeof expectResponseStatusCodeToBe === \"function\") {",
+                  "        expectResponseStatusCodeToBe(expected);",
+                  "    } else {",
+                  "        pm.test(\"Status code is \" + expected, function () { pm.response.to.have.status(expected); });",
+                  "    }",
+                  "    if (typeof endPXTest === \"function\") endPXTest();",
+                  "})();",
+                  "const body = pm.response.json();",
+                  "pm.environment.set(\"institution_preference_body\", JSON.stringify(body, null, 2));",
+                  "let prefId = null;",
+                  "if (body.institutionAlertPrefId) prefId = body.institutionAlertPrefId;",
+                  "if (!prefId && body.fiAlertPreferences && body.fiAlertPreferences.length) {",
+                  "    prefId = body.fiAlertPreferences[0].institutionAlertPrefId;",
+                  "}",
+                  "pm.test(\"institutionAlertPrefId captured\", function () {",
+                  "    pm.expect(prefId).to.not.be.undefined;",
+                  "});",
+                  "pm.environment.set('institution_alert_pref_id', String(prefId));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{create_institution_preference_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. List Institution Alert Preferences (Verify Create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "(function () {",
+                  "    var px = pm.globals.get(\"pxlib\");",
+                  "    if (px) { try { eval(px); } catch (e) {} }",
+                  "    var expected = 200;",
+                  "    if (typeof startPXTest === \"function\") startPXTest(pm, false);",
+                  "    if (typeof expectResponseStatusCodeToBe === \"function\") {",
+                  "        expectResponseStatusCodeToBe(expected);",
+                  "    } else {",
+                  "        pm.test(\"Status code is \" + expected, function () { pm.response.to.have.status(expected); });",
+                  "    }",
+                  "    if (typeof endPXTest === \"function\") endPXTest();",
+                  "})();",
+                  "const expectedType = pm.environment.get(\"alert_type_name\");",
+                  "const prefId = pm.environment.get(\"institution_alert_pref_id\");",
+                  "const list = (pm.response.json().fiAlertPreferences || []);",
+                  "pm.test(\"Created preference is in list\", function () {",
+                  "    const ids = list.map(p => String(p.institutionAlertPrefId));",
+                  "    pm.expect(ids).to.include(String(prefId));",
+                  "    const match = list.find(p => String(p.institutionAlertPrefId) === String(prefId));",
+                  "    pm.expect(match.alertTypeName).to.eql(expectedType);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences?alertTypes={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences"
+              ],
+              "query": [
+                {
+                  "key": "alertTypes",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. Update Institution Alert Preference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const raw = pm.environment.get(\"institution_preference_body\");",
+                  "if (!raw) throw new Error(\"Run step 4 first\");",
+                  "let body = JSON.parse(raw);",
+                  "if (body.fiAlertPreferences && body.fiAlertPreferences[0]) body = body.fiAlertPreferences[0];",
+                  "body.alertOpted = false;",
+                  "body.institutionAlertPrefId = Number(pm.environment.get(\"institution_alert_pref_id\"));",
+                  "pm.environment.set(\"institution_preference_body\", JSON.stringify(body, null, 2));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "(function () {",
+                  "    var px = pm.globals.get(\"pxlib\");",
+                  "    if (px) { try { eval(px); } catch (e) {} }",
+                  "    var expected = 200;",
+                  "    if (typeof startPXTest === \"function\") startPXTest(pm, false);",
+                  "    if (typeof expectResponseStatusCodeToBe === \"function\") {",
+                  "        expectResponseStatusCodeToBe(expected);",
+                  "    } else {",
+                  "        pm.test(\"Status code is \" + expected, function () { pm.response.to.have.status(expected); });",
+                  "    }",
+                  "    if (typeof endPXTest === \"function\") endPXTest();",
+                  "})();",
+                  "pm.test(\"alertOpted updated to false\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"false\");",
+                  "});",
+                  "pm.environment.set(\"institution_preference_body\", JSON.stringify(pm.response.json(), null, 2));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{institution_preference_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences/{{institution_alert_pref_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences",
+                "{{institution_alert_pref_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. Delete Institution Alert Preference",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test the response status code",
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    });",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences/{{institution_alert_pref_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences",
+                "{{institution_alert_pref_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8. Verify Institution Preference Deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Test to check if the response code is 404",
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    });",
+                  "    "
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "transactionId",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/institution-alert-preferences?alertTypes={{alert_type_name}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "institution-alert-preferences"
+              ],
+              "query": [
+                {
+                  "key": "alertTypes",
+                  "value": "{{alert_type_name}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "| Step | Request |\n| --- | --- |\n| 1 | OAuth token |\n| 2 | Setup (vendor, alert type, institution alert type) |\n| 3 | GET list FI preferences |\n| 4 | POST create FI preference |\n| 5 | GET list (verify) |\n| 6 | PUT update |\n| 7 | DELETE |\n| 8 | GET list (verify removed) |"
+    }
+  ],
+  "variable": [
+    {
+      "key": "institution_channels",
+      "value": "EMAIL"
+    }
+  ]
+}

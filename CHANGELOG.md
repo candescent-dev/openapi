@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.11.3] - 2026-12-11
+
+- Documentation and metadata updates
+
 ## [1.11.2] - 2026-12-03
 
 ### Removed (3 paths) ⚠️ Breaking

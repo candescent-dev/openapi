@@ -1,0 +1,962 @@
+{
+  "info": {
+    "_postman_id": "a8e3cf01-193b-42f5-b2ef-5704ae034a99",
+    "name": "Alerts And Notifications - Notification Channels",
+    "description": "Postman collection for **Notification Channels** (MAIS Subscriptions API under `/subscriptions/v1/`).\n\nUses **OAuth V1** (`POST /v1/oauth/token`, XML token response) and **application/xml** payloads.\n\nSpec: `documentation/db-subscriptions.yaml`\n\nNegative scenarios are kept in the `internal-new-host` collection when added.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🔗 List Institution Subscriptions",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. List Institution Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/subscriptions",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "subscriptions"
+              ]
+            },
+            "description": "`GET /subscriptions/v1/fis/{di_fiid}/subscriptions`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 List User Subscriptions",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. List User Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/subscriptions",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "subscriptions"
+              ]
+            },
+            "description": "`GET /subscriptions/v1/fis/{di_fiid}/fiCustomers/{di_ficustomer}/subscriptions`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Get Subscription by ID",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Get Subscription by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/subscriptions/{{subscription_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "subscriptions",
+                "{{subscription_id}}"
+              ]
+            },
+            "description": "`GET .../subscriptions/{subscription_id}` — set `subscription_id` from a list response."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Create User Subscription",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Create User Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/subscriptions",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "subscriptions"
+              ]
+            },
+            "description": "`POST` create subscription. Adjust XML per your FI event type requirements.",
+            "body": {
+              "mode": "raw",
+              "raw": "<Subscription>\n  <fiId>{{institution_id}}</fiId>\n  <fiCustomerId>{{di_ficustomer}}</fiCustomerId>\n  <eventTypeId>{{event_type_id}}</eventTypeId>\n</Subscription>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Update User Subscription",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Update User Subscription",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/subscriptions",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "subscriptions"
+              ]
+            },
+            "description": "`PUT` update subscription.",
+            "body": {
+              "mode": "raw",
+              "raw": "<Subscription>\n  <id>{{subscription_id}}</id>\n  <fiId>{{institution_id}}</fiId>\n  <fiCustomerId>{{di_ficustomer}}</fiCustomerId>\n  <eventTypeId>{{event_type_id}}</eventTypeId>\n</Subscription>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Delete Subscription",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Delete Subscription",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/subscriptions/{{subscription_id}}",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "subscriptions",
+                "{{subscription_id}}"
+              ]
+            },
+            "description": "`DELETE` subscription by ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔗 Send Customer Event",
+      "item": [
+        {
+          "name": "1. Generate Access Token (OAuth V1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OAuth V1 token issued', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const xml2js = require('xml2js');",
+                  "xml2js.parseString(pm.response.text(), function (error, jsonData) {",
+                  "    if (error) { console.error('Error parsing XML:', error); return; }",
+                  "    const accessToken = jsonData.token.access_token[0];",
+                  "    pm.environment.set('access_token', accessToken);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{client_secret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "di_fiid",
+                "value": "{{institution_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apigee_base_url}}/v1/oauth/token",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "OAuth V1 client credentials (`POST /v1/oauth/token`). Parses XML token response into `access_token`."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Send Customer Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "di_tid",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/xml",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{apigee_base_url}}/subscriptions/v1/fis/{{institution_id}}/fiCustomers/{{di_ficustomer}}/events",
+              "host": [
+                "{{apigee_base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "v1",
+                "fis",
+                "{{institution_id}}",
+                "fiCustomers",
+                "{{di_ficustomer}}",
+                "events"
+              ]
+            },
+            "description": "`POST /subscriptions/v1/fis/{di_fiid}/fiCustomers/{di_ficustomer}/events`",
+            "body": {
+              "mode": "raw",
+              "raw": "<Events><eventTypeId>{{event_type_id}}</eventTypeId></Events>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
