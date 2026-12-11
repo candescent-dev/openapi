@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.11.4] - 2026-12-11
+
+### Spec-level breaking changes ⚠️
+- Security schemes removed: BearerAuth1
+
+### Removed (6 paths) ⚠️ Breaking
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/status/batch-get`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}`
+- `/db-mm-payment-gatewayservice/v1/payment-gatewayservice/payments/{transactionId}/cancel`
+- `/db-rt-call-status/v1/call-status`
+
+### Schemas removed (33) ⚠️ Breaking
+- `CallStatusRequest`
+- `CallStatusResponse`
+- `PaymentGatewayBatchGetRequest`
+- `PaymentGatewayBatchGetResponse`
+- `PaymentGatewayCancelRequest`
+- `PaymentGatewayCancelResponse`
+- `PaymentGatewayCanonicalStatusCode`
+- `PaymentGatewayChargeInformation`
+- `PaymentGatewayCurrencyAmount`
+- `PaymentGatewayGroupHeader`
+- `PaymentGatewayHubStatusCode`
+- `PaymentGatewayIsoExternalStatus`
+- `PaymentGatewayIsoTransactionStatus`
+- `PaymentGatewayOriginalTransactionReference`
+- `PaymentGatewayParty`
+- `PaymentGatewayPartyAccount`
+- `PaymentGatewayPaymentDetail`
+- `PaymentGatewayPaymentDetailInstructedAmount`
+- `PaymentGatewayPaymentDetailReferenceAccount`
+- `PaymentGatewayPaymentDetailReferenceAgent`
+- … and 13 more
+
 ## [1.11.3] - 2026-12-11
 
 - Documentation and metadata updates
